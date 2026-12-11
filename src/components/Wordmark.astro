@@ -1,0 +1,19 @@
+---
+// Logotipo oficial "CAZUTO". Hereda el color del texto (currentColor).
+import { LOGO_WORDMARK_PATHS, LOGO_WORDMARK_VIEWBOX } from '../scripts/logo';
+interface Props {
+  class?: string;
+  title?: string;
+}
+const { class: cls, title } = Astro.props;
+---
+
+<svg
+  viewBox={LOGO_WORDMARK_VIEWBOX}
+  fill="currentColor"
+  class={cls}
+  role={title ? 'img' : undefined}
+  aria-hidden={title ? undefined : 'true'}
+  aria-label={title}
+  set:html={LOGO_WORDMARK_PATHS}
+/>

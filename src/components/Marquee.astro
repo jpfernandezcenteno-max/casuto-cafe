@@ -1,0 +1,21 @@
+---
+const words = ['Smart coffee', 'To go', 'Caliente o frío', 'Hecho en Arequipa', 'Pide por WhatsApp'];
+const row = [...words, ...words];
+---
+
+<div class="overflow-hidden bg-azul py-5 text-crema select-none" aria-hidden="true">
+  <div data-marquee class="flex w-max will-change-transform">
+    {
+      [0, 1].map(() => (
+        <div class="flex shrink-0 items-center">
+          {row.map((w) => (
+            <span class="display flex items-center gap-10 pr-10 text-3xl md:text-5xl">
+              {w}
+              <span class="size-2 rounded-full bg-durazno md:size-2.5" />
+            </span>
+          ))}
+        </div>
+      ))
+    }
+  </div>
+</div>

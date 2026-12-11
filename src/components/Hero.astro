@@ -1,0 +1,90 @@
+---
+import { MENU, imgSrc } from '../data/menu';
+import { SITE, money } from '../config';
+
+// Producto que se muestra en 3D: Cappuccino en su versión fría
+const featured = MENU.flatMap((c) => c.items).find((p) => p.id === 'cappuccino')!;
+const coldChoice = featured.groups?.[0]?.choices.find((c) => c.id === 'frio');
+const price = featured.price + (coldChoice?.delta ?? 0);
+const coldImg = coldChoice?.img ?? featured.img!;
+---
+
+<section id="top" data-hero class="relative flex min-h-[100svh] flex-col pt-16">
+  <div class="mx-auto grid w-full max-w-7xl flex-1 items-center gap-10 px-5 py-10 md:grid-cols-12 md:gap-8 md:px-8 md:py-12">
+    <div class="min-w-0 md:col-span-6">
+      <p data-intro data-hero-kicker class="label mb-8 flex items-center gap-3 text-azul/60">
+        <span class="size-1.5 rounded-full bg-durazno"></span> Carta digital
+      </p>
+      <h1 class="display text-[clamp(3.4rem,9vw,8.5rem)]">
+        <span class="-mt-[0.12em] block overflow-hidden pt-[0.12em] pb-[0.06em]"><span data-intro data-hero-line class="block">Café para</span></span>
+        <span class="-mt-[0.12em] block overflow-hidden pt-[0.12em] pb-[0.06em]"><span data-intro data-hero-line class="block">tu ritual<span class="text-durazno">.</span></span></span>
+      </h1>
+      <p data-intro data-hero-copy class="mt-8 max-w-sm text-base leading-relaxed text-azul/70 md:text-lg">
+        Caliente o frío. Elige, arma tu pedido y envíalo a nuestro WhatsApp en segundos.
+      </p>
+      <div data-intro data-hero-cta class="mt-10 flex flex-wrap items-center gap-3">
+        <a
+          href="#carta"
+          class="group inline-flex items-center gap-3 rounded-full bg-azul px-7 py-4 text-sm font-medium text-crema transition-[background-color,transform] duration-300 hover:bg-azul-deep active:scale-[0.97]"
+        >
+          Ver la carta
+          <svg class="size-3.5 transition-transform duration-300 group-hover:translate-y-0.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 2v12M3 9l5 5 5-5" /></svg>
+        </a>
+        <a href={`https://wa.me/${SITE.whatsapp}`} target="_blank" rel="noopener" class="label px-4 py-4 text-azul/70 underline-offset-4 hover:text-azul hover:underline">
+          Escríbenos →
+        </a>
+      </div>
+    </div>
+
+    <!-- Cuadro estilo referencia con el vaso 3D en lugar de la foto -->
+    <figure
+      data-intro
+      data-hero-card
+      data-product={featured.id}
+      data-name={featured.name}
+      data-variant={coldChoice?.label ?? 'Frío'}
+      data-price={price}
+      data-img={imgSrc(coldImg, 160)}
+      class="mx-auto flex w-full max-w-[min(100%,calc((100svh-13rem)*0.72))] flex-col border border-linea bg-niebla/25 p-3 md:col-span-6 md:mr-0 md:p-4"
+    >
+      <div class="label flex justify-between text-azul/50">
+        <span>01</span>
+        <span>Arrastra para girar ↔</span>
+      </div>
+
+      <!-- Three.js se monta aquí -->
+      <div data-cup class="relative my-2 aspect-square w-full md:aspect-[4/5]">
+        <div data-cup-shadow aria-hidden="true" class="absolute bottom-[19%] left-1/2 h-[5%] w-[36%] -translate-x-1/2 rounded-[50%] bg-azul/25 blur-lg"></div>
+        <img
+          data-cup-fallback
+          hidden
+          src={imgSrc(coldImg, 640)}
+          width="640"
+          height="800"
+          alt="Ice Cappuccino"
+          class="absolute inset-[10%] rounded-2xl object-cover"
+        />
+      </div>
+
+      <figcaption class="flex items-center justify-between gap-3">
+        <span class="label text-azul/70">Ice Cappuccino · helado</span>
+        <span class="flex items-center gap-3">
+          <span class="label text-[13px] text-azul">{money(price)}</span>
+          <button
+            type="button"
+            data-add
+            class="label grid size-9 place-items-center bg-azul text-crema transition-[background-color,transform] duration-300 hover:bg-azul-deep active:scale-95"
+            aria-label="Agregar Ice Cappuccino al pedido"
+          >
+            <svg class="size-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v12M2 8h12" /></svg>
+          </button>
+        </span>
+      </figcaption>
+    </figure>
+  </div>
+
+  <div data-intro data-hero-foot class="label mx-auto flex w-full max-w-7xl justify-between px-5 pb-6 text-azul/40 md:px-8">
+    <span>Cafés / Bebidas / Para acompañar / Dulces</span>
+    <span class="hidden sm:inline">Desliza ↓</span>
+  </div>
+</section>

@@ -1,0 +1,20 @@
+---
+import { LOGO_MARK_PATHS, LOGO_MARK_VIEWBOX } from '../scripts/logo';
+interface Props {
+  class?: string;
+  title?: string;
+}
+const { class: cls, title } = Astro.props;
+---
+
+<svg
+  viewBox={LOGO_MARK_VIEWBOX}
+  fill="none"
+  stroke="currentColor"
+  stroke-linejoin="round"
+  class={cls}
+  role={title ? 'img' : undefined}
+  aria-hidden={title ? undefined : 'true'}
+  aria-label={title}
+  set:html={LOGO_MARK_PATHS}
+/>

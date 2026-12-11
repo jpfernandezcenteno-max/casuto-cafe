@@ -1,0 +1,53 @@
+---
+import { MENU } from '../data/menu';
+import ProductCard from './ProductCard.astro';
+---
+
+<section id="carta" class="relative pt-24 pb-16 md:pt-36">
+  <div class="mx-auto max-w-7xl px-5 md:px-8">
+    <div class="flex flex-wrap items-end justify-between gap-6">
+      <h2 data-split class="display text-[clamp(3.5rem,11vw,9rem)]">La carta</h2>
+      <p class="max-w-xs text-sm leading-relaxed text-azul/60">
+        Elige caliente o frío, toca <span class="font-medium text-azul">Agregar</span> y envía tu pedido por WhatsApp.
+      </p>
+    </div>
+  </div>
+
+  <nav aria-label="Categorías" class="sticky top-16 z-30 mt-10 border-y border-linea bg-crema/90 backdrop-blur-md">
+    <div data-tabs class="no-scrollbar relative mx-auto flex max-w-7xl gap-1 overflow-x-auto px-5 py-2.5 md:px-8">
+      <span data-tab-pill aria-hidden="true" class="absolute top-2.5 left-0 h-[calc(100%-1.25rem)] w-0 rounded-full bg-azul"></span>
+      {
+        MENU.map((c) => (
+          <a
+            href={`#${c.id}`}
+            data-tab={c.id}
+            class="label relative z-10 shrink-0 rounded-full px-4 py-2 whitespace-nowrap text-azul/55 transition-colors duration-300 data-[active]:text-crema"
+          >
+            {c.title}
+          </a>
+        ))
+      }
+    </div>
+  </nav>
+
+  <div class="mx-auto max-w-7xl px-5 md:px-8">
+    {
+      MENU.map((c, i) => (
+        <section id={c.id} data-category={c.id} class="pt-14 md:pt-20" aria-labelledby={`h-${c.id}`}>
+          <header class="mb-6 flex items-baseline gap-4">
+            <span class="label text-durazno">{String(i + 1).padStart(2, '0')}</span>
+            <h3 id={`h-${c.id}`} data-split class="display text-4xl md:text-6xl">
+              {c.title}
+            </h3>
+            <span class="label ml-auto hidden text-azul/45 sm:block">{c.kicker}</span>
+          </header>
+          <div data-grid class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3 md:gap-3 xl:grid-cols-4">
+            {c.items.map((p, j) => (
+              <ProductCard product={p} index={j + 1} />
+            ))}
+          </div>
+        </section>
+      ))
+    }
+  </div>
+</section>

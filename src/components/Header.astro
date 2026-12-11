@@ -1,0 +1,28 @@
+---
+import { SITE } from '../config';
+import Wordmark from './Wordmark.astro';
+---
+
+<header
+  data-header
+  class="fixed inset-x-0 top-0 z-40 border-b border-transparent transition-[background-color,border-color] duration-500 data-[scrolled]:border-linea data-[scrolled]:bg-crema/85 data-[scrolled]:backdrop-blur-md"
+>
+  <nav class="mx-auto grid h-16 max-w-7xl grid-cols-3 items-center px-5 md:px-8">
+    <div class="label flex gap-6">
+      <a href="#carta" class="opacity-60 transition-opacity hover:opacity-100">Carta</a>
+      <a href="#como-pedir" class="hidden opacity-60 transition-opacity hover:opacity-100 sm:inline">Cómo pedir</a>
+      <a href="#local" class="hidden opacity-60 transition-opacity hover:opacity-100 sm:inline">Local</a>
+    </div>
+    <a href="#top" class="justify-self-center text-azul transition-colors hover:text-azul-deep" aria-label={`${SITE.name} · inicio`}>
+      <Wordmark class="h-6 w-auto md:h-8" />
+    </a>
+    <button
+      type="button"
+      data-cart-open
+      class="label flex items-center gap-2 justify-self-end rounded-full border border-linea py-1 pr-1 pl-3.5 transition-colors hover:border-azul"
+    >
+      Pedido
+      <span data-cart-count class="grid size-6 place-items-center rounded-full bg-azul text-[11px] text-crema">0</span>
+    </button>
+  </nav>
+</header>

@@ -1,0 +1,41 @@
+---
+import '../styles/global.css';
+import { SITE } from '../config';
+
+interface Props {
+  title?: string;
+  description?: string;
+  preloadImage?: string;
+}
+const {
+  title = `${SITE.name} · ${SITE.tagline} · Carta digital`,
+  description = 'Cafetería to go en Arequipa. Cafés calientes y fríos, bebidas, acompañamientos y dulces. Arma tu pedido y envíalo por WhatsApp.',
+  preloadImage,
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#fff8f0" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/img/poster-ice-cappuccino.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://images.unsplash.com" crossorigin />
+    {preloadImage && <link rel="preload" as="image" href={preloadImage} fetchpriority="high" />}
+    <script is:inline>
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('js');
+      // Si algo falla con el JS, nunca dejar contenido oculto
+      setTimeout(() => document.documentElement.classList.remove('js'), 4000);
+    </script>
+  </head>
+  <body class="fondo-carta overflow-x-clip">
+    <slot />
+  </body>
+</html>
