@@ -6,11 +6,11 @@ export const SITE = {
   // Formato internacional sin "+" ni espacios (Perú = 51)
   whatsapp: '51900000000',
   currency: 'S/',
-  address: 'Dirección por confirmar, Arequipa', // TODO: dirección real
+  address: 'City Center, Av. Villa Hermosa 7, Cerro Colorado, Arequipa',
   maps: 'https://maps.app.goo.gl/YcN7bptcQF91NuhN7', // Casuto Café | Arequipa
   hours: [
-    { days: 'Lun – Vie', time: '7:00 – 21:00' }, // TODO: horario real
-    { days: 'Sáb – Dom', time: '8:00 – 21:00' },
+    { days: 'Lun – Vie', time: '8:00 – 17:00' },
+    { days: 'Sáb – Dom', time: 'Cerrado' },
   ],
   instagram: 'https://instagram.com/',
 };
