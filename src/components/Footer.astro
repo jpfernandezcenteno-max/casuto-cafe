@@ -9,7 +9,7 @@ import Wordmark from './Wordmark.astro';
       <p class="label text-azul/50">Dónde estamos //</p>
       <p class="mt-6 text-lg font-medium">{SITE.address}</p>
       <a
-        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SITE.address)}`}
+        href={SITE.maps}
         target="_blank"
         rel="noopener"
         class="label mt-2 inline-block text-azul/60 underline underline-offset-4 hover:text-azul">Abrir en Maps</a

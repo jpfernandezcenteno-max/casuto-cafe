@@ -7,6 +7,7 @@ export const SITE = {
   whatsapp: '51900000000',
   currency: 'S/',
   address: 'Dirección por confirmar, Arequipa', // TODO: dirección real
+  maps: 'https://maps.app.goo.gl/YcN7bptcQF91NuhN7', // Casuto Café | Arequipa
   hours: [
     { days: 'Lun – Vie', time: '7:00 – 21:00' }, // TODO: horario real
     { days: 'Sáb – Dom', time: '8:00 – 21:00' },
