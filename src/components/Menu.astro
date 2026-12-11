@@ -13,15 +13,15 @@ import ProductCard from './ProductCard.astro';
     </div>
   </div>
 
-  <nav data-reveal="fade" aria-label="Categorías" class="sticky top-16 z-30 mt-10 border-y border-linea bg-crema/90 backdrop-blur-md">
-    <div data-tabs class="no-scrollbar relative mx-auto flex max-w-7xl gap-1 overflow-x-auto px-5 py-2.5 md:px-8">
-      <span data-tab-pill aria-hidden="true" class="absolute top-2.5 left-0 h-[calc(100%-1.25rem)] w-0 rounded-full bg-azul"></span>
+  <nav data-reveal="fade" aria-label="Categorías" class="sticky top-16 z-30 md:top-20 mt-10 border-y border-linea bg-crema/90 backdrop-blur-md">
+    <div data-tabs class="no-scrollbar relative mx-auto flex max-w-7xl gap-1 overflow-x-auto px-5 py-2.5 md:gap-2 md:px-8 md:py-3">
+      <span data-tab-pill aria-hidden="true" class="absolute top-2.5 left-0 h-[calc(100%-1.25rem)] md:top-3 md:h-[calc(100%-1.5rem)] w-0 rounded-full bg-azul"></span>
       {
         MENU.map((c) => (
           <a
             href={`#${c.id}`}
             data-tab={c.id}
-            class="label relative z-10 shrink-0 rounded-full px-4 py-2 whitespace-nowrap text-azul/55 transition-colors duration-300 data-[active]:text-crema"
+            class="label relative z-10 shrink-0 rounded-full px-5 py-2.5 text-[13px] whitespace-nowrap md:px-6 md:text-sm text-azul/55 transition-colors duration-300 data-[active]:text-crema"
           >
             {c.title}
           </a>

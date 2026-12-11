@@ -1,0 +1,30 @@
+// Íconos de línea (24×24, trazo currentColor). Compartidos entre Astro y el carrito.
+export const ICONS = {
+  bag: '<path d="M5.5 8h13l-1 12.5h-11L5.5 8z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/>',
+  bike: '<circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M5.5 17 9 9h5l4.5 8"/><path d="M8 6h3l1 3"/><path d="M14 9l1.5-3H18"/>',
+  store: '<path d="M4 4h16l1.5 5a3 3 0 0 1-5.5 1.5 3.2 3.2 0 0 1-6 0A3 3 0 0 1 2.5 9L4 4z"/><path d="M4.5 12v8h15v-8"/><path d="M10 20v-5h4v5"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  home: '<path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  note: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13 7l4 4"/>',
+  phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18h2"/>',
+  cash: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+  card: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19"/><path d="M6 15h4"/>',
+  trash: '<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>',
+  arrow: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
+  cup: '<path d="M5 9h12v5a6 6 0 0 1-12 0V9z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8.5 3.5v2.5M12.5 3.5v2.5"/>',
+  minus: '<path d="M6 12h12"/>',
+  plus: '<path d="M12 6v12M6 12h12"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  chevron: '<path d="m6 9 6 6 6-6"/>',
+} as const;
+
+export type IconName = keyof typeof ICONS;
+
+export const icon = (name: IconName, cls = 'size-5') =>
+  `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+
+/** Ícono para cada medio de pago */
+export const PAYMENT_ICON: Record<string, IconName> = { Yape: 'phone', Plin: 'phone', Efectivo: 'cash' };
+export const paymentIcon = (p: string): IconName => PAYMENT_ICON[p] ?? 'card';

@@ -2,6 +2,7 @@ import { gsap } from 'gsap';
 import { cart } from './cart-store';
 import { SITE, ZONES, money } from '../config';
 import { logoMarkSvg } from './logo';
+import { icon } from './icons';
 
 const THUMB_MARK = logoMarkSvg('currentColor').replace('<svg ', '<svg class="h-6 w-auto" aria-hidden="true" ');
 
@@ -21,7 +22,7 @@ export function initCart(reduced: boolean) {
   const sendBtn = $<HTMLButtonElement>('[data-cart-send]');
   const errorEl = $('[data-cart-error]');
   const deliveryFields = $('[data-delivery-fields]');
-  const cashField = $<HTMLInputElement>('[data-cash-field]');
+  const cashField = $('[data-cash-field]');
   const isDesktop = () => matchMedia('(min-width: 768px)').matches;
 
   /* ---------- Tarjetas de producto ---------- */
@@ -104,7 +105,7 @@ export function initCart(reduced: boolean) {
     list.innerHTML = lines
       .map(
         (l) => `
-      <li class="flex items-center gap-4 border border-linea bg-niebla p-2.5" data-key="${esc(l.key)}">
+      <li class="flex items-center gap-4 border border-linea bg-niebla/60 p-2.5" data-key="${esc(l.key)}">
         ${
           l.img
             ? `<img src="${esc(l.img)}" alt="" width="56" height="56" class="size-14 shrink-0 rounded-lg object-cover" />`
@@ -114,10 +115,10 @@ export function initCart(reduced: boolean) {
           <p class="truncate font-semibold tracking-tight">${esc(l.name)}</p>
           <p class="font-display tabular-nums text-[11px] uppercase text-azul/55">${l.variant ? `${esc(l.variant)} · ` : ''}${money(l.price)}</p>
         </div>
-        <div class="flex items-center border border-linea bg-crema">
-          <button type="button" data-qty="-1" class="grid size-8 place-items-center hover:bg-niebla" aria-label="Quitar uno">−</button>
-          <span class="w-6 text-center font-display tabular-nums text-sm tabular-nums">${l.qty}</span>
-          <button type="button" data-qty="1" class="grid size-8 place-items-center hover:bg-niebla" aria-label="Agregar uno">+</button>
+        <div class="flex items-center rounded-full border border-linea bg-crema overflow-hidden">
+          <button type="button" data-qty="-1" class="grid size-9 place-items-center transition-colors hover:bg-niebla ${l.qty === 1 ? 'text-azul/60 hover:text-azul' : ''}" aria-label="${l.qty === 1 ? 'Quitar del pedido' : 'Quitar uno'}">${icon(l.qty === 1 ? 'trash' : 'minus', 'size-4')}</button>
+          <span class="w-7 text-center font-display text-sm font-bold tabular-nums">${l.qty}</span>
+          <button type="button" data-qty="1" class="grid size-9 place-items-center bg-azul text-crema transition-colors hover:bg-azul-deep" aria-label="Agregar uno">${icon('plus', 'size-4')}</button>
         </div>
       </li>`,
       )
@@ -172,7 +173,7 @@ export function initCart(reduced: boolean) {
   };
 
   $$('[data-cart-open]').forEach((b) => b.addEventListener('click', open));
-  $('[data-cart-close]').addEventListener('click', close);
+  $('[data-cart-close]').forEach((b) => b.addEventListener('click', close));
   backdrop.addEventListener('click', close);
   dialog.addEventListener('cancel', (e) => {
     e.preventDefault();
@@ -233,7 +234,11 @@ export function initCart(reduced: boolean) {
 function flyToCart(btn: HTMLElement, reduced: boolean) {
   const target = document.querySelector<HTMLElement>('[data-cart-bar] [data-cart-count]')!;
   const headerCount = document.querySelector<HTMLElement>('header [data-cart-count]')!;
-  const bump = () => gsap.fromTo([target, headerCount], { scale: 1.6 }, { scale: 1, duration: 0.5, ease: 'back.out(3)' });
+  const bump = () => {
+    gsap.fromTo([target, headerCount], { scale: 1.6 }, { scale: 1, duration: 0.5, ease: 'back.out(3)' });
+    // La barra da un pequeño salto para llamar la atención
+    gsap.fromTo('[data-cart-bar] button', { scale: 1.05 }, { scale: 1, duration: 0.7, ease: 'elastic.out(1, 0.45)', clearProps: 'scale' });
+  };
   if (reduced) return;
 
   const from = btn.getBoundingClientRect();

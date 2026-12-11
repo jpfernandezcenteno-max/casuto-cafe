@@ -23,7 +23,7 @@
   html {
     -webkit-tap-highlight-color: transparent;
     scroll-behavior: smooth;
-    scroll-padding-top: 7.5rem;
+    scroll-padding-top: 8.5rem;
   }
   body {
     @apply bg-crema font-sans text-azul antialiased;

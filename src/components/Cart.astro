@@ -1,22 +1,35 @@
 ---
 import { ZONES, PAYMENTS, money } from '../config';
+import { paymentIcon } from '../scripts/icons';
+import Icon from './Icon.astro';
 
-const field = 'w-full border border-linea bg-crema px-4 py-3 text-base text-azul placeholder:text-azul/40 outline-none transition-colors focus:border-azul';
-const chip = 'label flex cursor-pointer items-center justify-center border border-linea px-3 py-3 text-azul/60 transition-colors has-[:checked]:border-azul has-[:checked]:bg-azul has-[:checked]:text-crema has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-durazno';
-const legend = 'label mb-3 text-azul/50';
+const field = 'w-full border border-linea bg-crema py-3 pr-4 pl-11 text-base text-azul placeholder:text-azul/40 outline-none transition-colors focus:border-azul';
+const fieldIcon = 'pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-azul/40 transition-colors peer-focus:text-azul';
+const chip =
+  'label flex cursor-pointer items-center justify-center gap-2 border border-linea px-3 py-3.5 text-azul/60 transition-colors hover:border-azul/50 has-[:checked]:border-azul has-[:checked]:bg-azul has-[:checked]:text-crema has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-durazno';
+const legend = 'label mb-3 flex items-center gap-2 text-azul/60';
+const step = 'grid size-5 place-items-center rounded-full bg-durazno text-[10px] text-azul-deep';
 ---
 
+<!-- Barra flotante: aparece al agregar el primer producto -->
 <div data-cart-bar class="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
   <button
     type="button"
     data-cart-open
-    class="pointer-events-auto flex w-full max-w-md translate-y-[150%] items-center gap-4 rounded-full bg-azul py-2 pr-2 pl-6 text-crema shadow-2xl shadow-azul/30 transition-transform duration-500 ease-out-expo data-[visible]:translate-y-0"
+    class="group pointer-events-auto flex w-full max-w-md translate-y-[150%] items-center gap-3 rounded-full bg-azul p-2 text-crema shadow-[0_24px_60px_-14px_rgba(35,74,102,0.65)] ring-1 ring-crema/10 transition-[translate] duration-500 ease-out-expo data-[visible]:translate-y-0"
   >
+    <span class="relative grid size-12 shrink-0 place-items-center rounded-full bg-crema/10">
+      <Icon name="bag" class="size-6" />
+      <span data-cart-count class="absolute -top-1 -right-1 grid size-6 place-items-center rounded-full bg-durazno font-display text-xs font-bold text-azul-deep ring-2 ring-azul">0</span>
+    </span>
     <span class="flex flex-col items-start leading-tight">
       <span class="label text-[10px] text-crema/55">Tu pedido</span>
-      <span class="text-sm font-medium"><span data-cart-count class="inline-block">0</span> productos · <span data-cart-subtotal class="font-display tabular-nums">{money(0)}</span></span>
+      <span data-cart-subtotal class="font-display text-lg font-bold tabular-nums">{money(0)}</span>
     </span>
-    <span class="label ml-auto rounded-full bg-durazno px-5 py-3 text-azul-deep">Ver pedido</span>
+    <span class="label ml-auto flex items-center gap-2 rounded-full bg-durazno px-5 py-3.5 text-[12px] text-azul-deep transition-colors group-hover:bg-crema">
+      Ver pedido
+      <Icon name="arrow" class="size-4 transition-transform duration-300 group-hover:translate-x-1" />
+    </span>
   </button>
 </div>
 
@@ -24,71 +37,114 @@ const legend = 'label mb-3 text-azul/50';
   <div data-cart-backdrop class="absolute inset-0 bg-azul-deep/40 opacity-0 backdrop-blur-sm"></div>
   <div
     data-cart-panel
-    class="absolute inset-x-0 bottom-0 flex max-h-[92dvh] flex-col rounded-t-3xl bg-crema text-azul shadow-2xl md:inset-y-0 md:right-0 md:left-auto md:max-h-none md:w-[460px] md:rounded-none"
+    class="absolute inset-x-0 bottom-0 flex max-h-[92dvh] flex-col rounded-t-3xl bg-crema text-azul shadow-2xl md:inset-y-0 md:right-0 md:left-auto md:max-h-none md:w-[480px] md:rounded-none"
   >
-    <header class="flex items-center justify-between border-b border-linea px-6 py-5">
-      <h2 id="cart-title" class="display text-3xl">Tu pedido</h2>
-      <button type="button" data-cart-close class="grid size-10 place-items-center border border-linea transition-colors hover:border-azul" aria-label="Cerrar">
-        <svg class="size-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3l10 10M13 3L3 13" /></svg>
+    <header class="flex items-center gap-4 border-b border-linea px-6 py-5">
+      <span class="grid size-12 shrink-0 place-items-center rounded-full bg-azul text-crema"><Icon name="bag" class="size-6" /></span>
+      <div class="min-w-0 flex-1">
+        <h2 id="cart-title" class="display text-3xl">Tu pedido</h2>
+        <p class="label mt-1 text-azul/50"><span data-cart-count>0</span> productos</p>
+      </div>
+      <button type="button" data-cart-close class="grid size-11 place-items-center rounded-full border border-linea transition-colors hover:border-azul hover:bg-azul hover:text-crema" aria-label="Cerrar">
+        <Icon name="close" class="size-4" />
       </button>
     </header>
 
     <div class="flex-1 overflow-y-auto overscroll-contain px-6 py-5">
       <ul data-cart-list class="space-y-2"></ul>
-      <div data-cart-empty class="py-16 text-center">
-        <p class="display text-3xl text-azul/25">Aún vacío</p>
-        <p class="mt-2 text-sm text-azul/50">Agrega algo rico de la carta.</p>
+      <div data-cart-empty class="flex flex-col items-center py-14 text-center">
+        <span class="grid size-20 place-items-center rounded-full bg-niebla text-azul/50"><Icon name="cup" class="size-9" /></span>
+        <p class="display mt-6 text-3xl text-azul/30">Aún vacío</p>
+        <p class="mt-2 text-sm text-azul/50">Tu café no se va a pedir solo.</p>
+        <a href="#carta" data-cart-close class="label mt-6 inline-flex items-center gap-2 rounded-full bg-azul px-6 py-3.5 text-crema transition-colors hover:bg-azul-deep">
+          Ver la carta <Icon name="arrow" class="size-4" />
+        </a>
       </div>
 
       <form data-cart-form novalidate class="mt-8 space-y-7">
         <fieldset>
-          <legend class={legend}>¿Cómo lo recibes?</legend>
+          <legend class={legend}><span class={step}>1</span>¿Cómo lo recibes?</legend>
           <div class="grid grid-cols-2 gap-2">
-            <label class={chip}><input class="sr-only" type="radio" name="mode" value="delivery" checked />Delivery</label>
-            <label class={chip}><input class="sr-only" type="radio" name="mode" value="pickup" />Recojo</label>
+            <label class={chip}><input class="sr-only" type="radio" name="mode" value="delivery" checked /><Icon name="bike" class="size-5" />Delivery</label>
+            <label class={chip}><input class="sr-only" type="radio" name="mode" value="pickup" /><Icon name="store" class="size-5" />Recojo</label>
           </div>
         </fieldset>
 
         <div data-delivery-fields class="space-y-2">
-          <select name="zone" class={field} required>
-            <option value="">Distrito</option>
-            {ZONES.map((z) => <option value={z.id}>{z.name} · {money(z.fee)}</option>)}
-          </select>
-          <input name="address" class={field} placeholder="Dirección" autocomplete="street-address" required />
-          <input name="reference" class={field} placeholder="Referencia (opcional)" />
+          <div class="relative">
+            <select name="zone" class:list={[field, 'peer appearance-none']} required>
+              <option value="">Distrito</option>
+              {ZONES.map((z) => <option value={z.id}>{z.name} · {money(z.fee)}</option>)}
+            </select>
+            <Icon name="pin" class={fieldIcon} />
+            <Icon name="chevron" class="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-azul/50" />
+          </div>
+          <div class="relative">
+            <input name="address" class:list={[field, 'peer']} placeholder="Dirección" autocomplete="street-address" required />
+            <Icon name="home" class={fieldIcon} />
+          </div>
+          <div class="relative">
+            <input name="reference" class:list={[field, 'peer']} placeholder="Referencia (opcional)" />
+            <Icon name="info" class={fieldIcon} />
+          </div>
         </div>
 
         <fieldset>
-          <legend class={legend}>¿Cómo pagas?</legend>
+          <legend class={legend}><span class={step}>2</span>¿Cómo pagas?</legend>
           <div class="grid grid-cols-2 gap-2">
-            {PAYMENTS.map((p, i) => <label class={chip}><input class="sr-only" type="radio" name="payment" value={p} checked={i === 0} />{p}</label>)}
+            {
+              PAYMENTS.map((p, i) => (
+                <label class={chip}>
+                  <input class="sr-only" type="radio" name="payment" value={p} checked={i === 0} />
+                  <Icon name={paymentIcon(p)} class="size-[18px]" />
+                  {p}
+                </label>
+              ))
+            }
           </div>
-          <input data-cash-field name="cash" type="number" inputmode="decimal" min="0" step="0.5" class:list={[field, 'mt-2 hidden']} placeholder="¿Con cuánto pagas? (para el vuelto)" />
+          <div data-cash-field class="relative mt-2 hidden">
+            <input name="cash" type="number" inputmode="decimal" min="0" step="0.5" class:list={[field, 'peer']} placeholder="¿Con cuánto pagas? (para el vuelto)" />
+            <Icon name="cash" class={fieldIcon} />
+          </div>
         </fieldset>
 
-        <div class="space-y-2">
-          <input name="name" class={field} placeholder="Tu nombre" autocomplete="given-name" required />
-          <textarea name="notes" rows="2" class:list={[field, 'resize-none']} placeholder="Notas: sin azúcar, leche de almendras…"></textarea>
-        </div>
+        <fieldset class="space-y-2">
+          <legend class={legend}><span class={step}>3</span>¿A nombre de quién?</legend>
+          <div class="relative">
+            <input name="name" class:list={[field, 'peer']} placeholder="Tu nombre" autocomplete="given-name" required />
+            <Icon name="user" class={fieldIcon} />
+          </div>
+          <div class="relative">
+            <textarea name="notes" rows="2" class:list={[field, 'peer resize-none']} placeholder="Notas: sin azúcar, leche de almendras…"></textarea>
+            <Icon name="note" class="pointer-events-none absolute top-3.5 left-4 size-[18px] text-azul/40 transition-colors peer-focus:text-azul" />
+          </div>
+        </fieldset>
         <p data-cart-error role="alert" class="border-l-2 border-durazno pl-3 text-sm font-medium text-azul empty:hidden"></p>
       </form>
     </div>
 
-    <footer class="space-y-3 border-t border-linea px-6 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-      <dl class="space-y-1 text-sm">
+    <footer class="space-y-3 border-t border-linea bg-niebla/40 px-6 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+      <dl class="space-y-1.5 text-sm">
         <div class="flex justify-between text-azul/60"><dt>Subtotal</dt><dd data-cart-subtotal class="font-display tabular-nums">{money(0)}</dd></div>
-        <div class="flex justify-between text-azul/60"><dt>Delivery</dt><dd data-cart-fee class="font-display tabular-nums">—</dd></div>
-        <div class="flex items-baseline justify-between pt-1 font-semibold"><dt class="text-lg">Total</dt><dd data-cart-total class="font-display tabular-nums text-xl">{money(0)}</dd></div>
+        <div class="flex justify-between text-azul/60">
+          <dt class="flex items-center gap-1.5"><Icon name="bike" class="size-4" />Delivery</dt><dd data-cart-fee class="font-display tabular-nums">—</dd>
+        </div>
+        <div class="flex items-baseline justify-between border-t border-dashed border-linea pt-2.5 font-semibold">
+          <dt class="text-lg">Total</dt><dd data-cart-total class="font-display text-2xl font-bold tabular-nums">{money(0)}</dd>
+        </div>
       </dl>
       <button
         type="button"
         data-cart-send
-        class="flex w-full items-center justify-center gap-3 rounded-full bg-azul py-4 text-sm font-medium text-crema transition-[background-color,transform] hover:bg-azul-deep active:scale-[0.98] disabled:opacity-40"
+        class="group flex w-full items-center justify-center gap-3 rounded-full bg-durazno py-4 text-[15px] font-semibold text-azul-deep shadow-[0_16px_40px_-16px_rgba(232,168,124,0.9)] transition-[background-color,transform] hover:bg-[#e39d6c] active:scale-[0.98] disabled:opacity-40 disabled:shadow-none"
       >
-        <svg class="size-5 text-durazno" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z" /></svg>
+        <svg class="size-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z" /></svg>
         Enviar pedido por WhatsApp
+        <Icon name="arrow" class="size-4 transition-transform duration-300 group-hover:translate-x-1" />
       </button>
-      <button type="button" data-cart-clear class="label w-full py-1 text-azul/40 hover:text-azul">Vaciar pedido</button>
+      <button type="button" data-cart-clear class="label flex w-full items-center justify-center gap-2 py-1 text-azul/40 transition-colors hover:text-azul">
+        <Icon name="trash" class="size-4" />Vaciar pedido
+      </button>
     </footer>
   </div>
 </dialog>

@@ -30,7 +30,7 @@ function intro() {
   const lines = gsap.utils.toArray<HTMLElement>('[data-hero-line]');
   gsap.set('[data-intro]', { visibility: 'visible' });
 
-  const tl = gsap
+  gsap
     .timeline({ defaults: { ease: 'expo.out' }, delay: 0.1 })
     // Titular sube desde su máscara con un leve desenfoque de movimiento
     .from(lines, { yPercent: 105, filter: 'blur(8px)', duration: 1.4, stagger: 0.12, clearProps: 'filter' })
@@ -41,14 +41,6 @@ function intro() {
       { y: 16, autoAlpha: 0, duration: 1, stagger: 0.08 },
       0.7,
     );
-
-  // Flecha que se dibuja sola (el vaso 3D tiene su propia entrada)
-  const arrow = gsap.utils.toArray<SVGPathElement>('[data-hero-arrow] path');
-  arrow.forEach((p) => {
-    const len = p.getTotalLength();
-    gsap.set(p, { strokeDasharray: len, strokeDashoffset: len });
-  });
-  tl.to(arrow, { strokeDashoffset: 0, duration: 0.7, stagger: 0.45, ease: 'power2.inOut' }, 1.4);
 }
 
 /* Parallax suave del hero al bajar */
@@ -108,15 +100,20 @@ function reveals() {
   ScrollTrigger.batch(cards, {
     start: 'top 92%',
     once: true,
-    onEnter: (batch) =>
-      batch.forEach((card, i) => {
+    onEnter: (batch) => {
+      // Si se saltó con las pestañas, las que quedaron arriba se muestran sin esperar
+      const above = batch.filter((c) => c.getBoundingClientRect().bottom < 0);
+      gsap.set(above, { y: 0, autoAlpha: 1, clearProps: 'transform' });
+      above.forEach((c) => gsap.set(c.querySelectorAll('[data-card-media], [data-card-media] > *, [data-card-info], [data-card-actions]'), { clearProps: 'all' }));
+      batch.filter((c) => !above.includes(c)).forEach((card, i) => {
         gsap
           .timeline({ delay: i * 0.08, defaults: { ease: 'expo.out' } })
           .to(card, { y: 0, autoAlpha: 1, duration: 1, clearProps: 'transform' })
           .to(card.querySelector('[data-card-media]'), { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.1, ease: 'expo.inOut', clearProps: 'clipPath' }, 0.05)
           .to(card.querySelector('[data-card-media] > *'), { scale: 1, duration: 1.6, clearProps: 'scale,transform' }, 0.05)
           .to(card.querySelectorAll('[data-card-info], [data-card-actions]'), { y: 0, autoAlpha: 1, duration: 0.8, stagger: 0.08, clearProps: 'transform' }, 0.45);
-      }),
+      });
+    },
   });
 
   // Pasos de "Cómo pedir"
