@@ -265,9 +265,9 @@ export async function initCup(reduced: boolean) {
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.55;
 
-  const camera = new PerspectiveCamera(16, 1, 0.1, 100);
+  const camera = new PerspectiveCamera(18.5, 1, 0.1, 100);
   camera.position.set(0, 5.4, 13.6);
-  camera.lookAt(0, -0.05, 0);
+  camera.lookAt(0, -0.3, 0);
 
   // Luz de estudio: ventana suave a la izquierda, relleno frío a la derecha
   const key = new DirectionalLight(0xfff4e8, 2.1);
@@ -337,12 +337,13 @@ export async function initCup(reduced: boolean) {
 
   // Sombra de contacto en el "suelo" (no gira ni se inclina)
   const shadow = new Mesh(
-    new PlaneGeometry(3.4, 3.4),
+    new PlaneGeometry(3, 3),
     new MeshBasicMaterial({ map: tex(shadowTexture()), transparent: true, depthWrite: false }),
   );
   shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = Y0 + 0.005;
-  root.add(shadow);
+  shadow.position.y = Y0 - 0.45; // el vaso flota sobre ella
+  scene.add(shadow);
+  const shadowMat = shadow.material as MeshBasicMaterial;
 
   /* ---------- Tamaño ---------- */
   const resize = () => {
@@ -427,8 +428,15 @@ export async function initCup(reduced: boolean) {
     s.tiltZ += (s.tz - s.tiltZ) * ease(3);
     s.scroll += (s.scrollTarget - s.scroll) * ease(8);
 
-    root.position.y = s.introY + s.scroll * 0.3;
-    tilt.rotation.set(s.tiltX + s.scroll * 0.12, 0, s.tiltZ - s.scroll * 0.06);
+    // Flotación: sube y baja lento, inclinado en diagonal y meciéndose
+    const bob = reduced ? 0 : Math.sin(s.t * 1.1);
+    const sway = reduced ? 0 : Math.sin(s.t * 0.8 + 0.6);
+    root.position.y = s.introY + bob * 0.1 + s.scroll * 0.3;
+    tilt.rotation.set(0.05 + sway * 0.035 + s.tiltX + s.scroll * 0.12, 0, -0.16 + sway * 0.05 + s.tiltZ - s.scroll * 0.06);
+    // La sombra se achica y aclara cuando el vaso sube
+    const lift = (bob + 1) / 2 + Math.max(0, s.introY);
+    shadow.scale.setScalar(1 - lift * 0.12);
+    shadowMat.opacity = Math.max(0, 0.85 - lift * 0.25 - s.scroll);
     spin.rotation.y = s.spin + s.introSpin + s.scroll * 0.7;
     renderer.render(scene, camera);
   };
