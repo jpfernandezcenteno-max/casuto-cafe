@@ -1,21 +1,23 @@
-// Vaso 3D procedural (Three.js): plástico, café con leche, espuma, granos, gotas y logo.
+// Vaso de papel Casuto en 3D (Three.js): vaso blanco, faja kraft con el logotipo
+// impreso y el logo dibujado en la espuma. Busca verse como foto de producto,
+// no como objeto 3D: materiales mate, luz de estudio neutra y movimiento contenido.
 // Se carga con import() dinámico para no bloquear la primera pintura.
 import {
-  ACESFilmicToneMapping,
-  AdditiveBlending,
   CanvasTexture,
+  CircleGeometry,
   DirectionalLight,
   DoubleSide,
   Group,
   LatheGeometry,
   Mesh,
   MeshBasicMaterial,
-  MeshPhysicalMaterial,
   MeshStandardMaterial,
+  NeutralToneMapping,
   PerspectiveCamera,
+  PlaneGeometry,
   PMREMGenerator,
+  RepeatWrapping,
   Scene,
-  SphereGeometry,
   SRGBColorSpace,
   TorusGeometry,
   Vector2,
@@ -24,38 +26,34 @@ import {
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { LOGO_INK, LOGO_WORD, logoMarkSvg } from './logo';
+import { LOGO_WORDMARK_VIEWBOX, logoWordmarkSvg } from './logo';
 
 gsap.registerPlugin(ScrollTrigger);
 
-/* ---------- Medidas del vaso ---------- */
-const H = 3.2;
-const Y0 = -1.6;
+/* ---------- Medidas (proporción del vaso real de la foto) ---------- */
+const H = 3.45;
+const Y0 = -1.75;
 const Y_TOP = Y0 + H;
-const Y_LIQ = 1.42; // nivel del café (la espuma sobresale un poco)
-const R_BOT = 0.8;
-const R_TOP = 1.08;
-const SEG = 96;
+const R_BOT = 0.76;
+const R_TOP = 1.1;
+const Y_COFFEE = Y_TOP - 0.16;
+const SLEEVE_FROM = Y0 + H * 0.29;
+const SLEEVE_TO = Y0 + H * 0.71;
+const SEG = 128;
 const TAU = Math.PI * 2;
 
 const radiusAt = (y: number) => R_BOT + (R_TOP - R_BOT) * ((y - Y0) / H);
 
-/** Perfil para LatheGeometry. v de la textura va lineal en altura. */
-function profile(scale: number, from: number, to: number, ridges: boolean, steps = 64) {
+const profile = (scale: number, from: number, to: number, steps = 64) => {
   const pts: Vector2[] = [];
   for (let i = 0; i <= steps; i++) {
     const y = from + (to - from) * (i / steps);
-    let r = radiusAt(y);
-    if (ridges) {
-      const t = y - Y0; // anillos marcados cerca de la base, como en el póster
-      r += 0.028 * Math.exp(-((t - 0.26) ** 2) / 0.0016) + 0.022 * Math.exp(-((t - 0.5) ** 2) / 0.0016);
-    }
-    pts.push(new Vector2(r * scale, y));
+    pts.push(new Vector2(radiusAt(y) * scale, y));
   }
   return pts;
-}
+};
 // phiStart = -π deja u = 0.5 mirando a la cámara (+z): ahí va el logo
-const lathe = (pts: Vector2[], phiStart = -Math.PI, phiLength = TAU) => new LatheGeometry(pts, SEG, phiStart, phiLength);
+const lathe = (pts: Vector2[]) => new LatheGeometry(pts, SEG, -Math.PI, TAU);
 
 /* ---------- Texturas dibujadas en canvas ---------- */
 const canvas2d = (w: number, h: number) => {
@@ -66,134 +64,176 @@ const canvas2d = (w: number, h: number) => {
 };
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
-function liquidTexture() {
-  const [c, g] = canvas2d(1024, 1024);
-  const grad = g.createLinearGradient(0, 1024, 0, 0);
-  grad.addColorStop(0, '#b4733b');
-  grad.addColorStop(0.45, '#c98a52');
-  grad.addColorStop(0.78, '#d49b62');
-  grad.addColorStop(1, '#dba56c');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 1024, 1024);
-
-  // Hielo: cubos translúcidos bajo la espuma
-  for (let i = 0; i < 14; i++) {
-    g.save();
-    g.translate(rand(0, 1024), rand(260, 560));
-    g.rotate(rand(-0.6, 0.6));
-    const s = rand(40, 75);
-    g.fillStyle = 'rgba(120,68,30,0.28)';
-    g.strokeStyle = 'rgba(255,238,210,0.3)';
-    g.lineWidth = 3;
-    g.beginPath();
-    g.roundRect(-s / 2, -s / 2, s, s * rand(0.8, 1.1), 10);
-    g.fill();
-    g.stroke();
-    g.restore();
+/** Ruido de grano fino (fibra de papel / cartón) */
+function speckle(g: CanvasRenderingContext2D, w: number, h: number, n: number, colors: string[], size: [number, number]) {
+  for (let i = 0; i < n; i++) {
+    g.fillStyle = colors[(Math.random() * colors.length) | 0];
+    g.fillRect(rand(0, w), rand(0, h), rand(size[0], size[1]), rand(size[0], size[1]));
   }
-
-  // Línea de separación + capa de espuma con burbujas
-  const sep = g.createLinearGradient(0, 170, 0, 250);
-  sep.addColorStop(0, 'rgba(150,95,50,0)');
-  sep.addColorStop(0.5, 'rgba(150,95,50,0.35)');
-  sep.addColorStop(1, 'rgba(150,95,50,0)');
-  g.fillStyle = sep;
-  g.fillRect(0, 170, 1024, 80);
-
-  g.fillStyle = '#e6bd85';
-  g.beginPath();
-  g.moveTo(0, 0);
-  for (let x = 0; x <= 1024; x += 32) g.lineTo(x, 200 + Math.sin(x * 0.03) * 8 + rand(-4, 4));
-  g.lineTo(1024, 0);
-  g.closePath();
-  g.fill();
-  for (let i = 0; i < 900; i++) {
-    const r = rand(1.5, 7);
-    g.beginPath();
-    g.arc(rand(0, 1024), rand(0, 200), r, 0, TAU);
-    g.fillStyle = `rgba(255,248,232,${rand(0.15, 0.45)})`;
-    g.fill();
-    g.strokeStyle = 'rgba(190,140,85,0.25)';
-    g.lineWidth = 1;
-    g.stroke();
-  }
-  return c;
 }
 
-function foamTexture() {
-  const [c, g] = canvas2d(512, 512);
-  const grad = g.createRadialGradient(256, 256, 20, 256, 256, 256);
-  grad.addColorStop(0, '#f1d3a0');
-  grad.addColorStop(1, '#dfb57a');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 500; i++) {
-    g.beginPath();
-    g.arc(rand(0, 512), rand(0, 512), rand(1, 5), 0, TAU);
-    g.fillStyle = `rgba(255,250,236,${rand(0.15, 0.4)})`;
-    g.fill();
-  }
-  // Canela espolvoreada, más concentrada al centro
-  for (let i = 0; i < 380; i++) {
-    const a = rand(0, TAU);
-    const d = Math.abs(rand(-1, 1) * rand(0, 1)) * 200;
-    g.beginPath();
-    g.arc(256 + Math.cos(a) * d, 256 + Math.sin(a) * d, rand(0.8, 3), 0, TAU);
-    g.fillStyle = `rgba(110,52,22,${rand(0.4, 0.85)})`;
-    g.fill();
-  }
-  return c;
-}
-
-async function decalTexture() {
-  const W = 2048;
-  const [c, g] = canvas2d(W, 1024);
-
-  // Logo centrado en u = 0.5 (frente)
+async function loadWordmark(color: string) {
   const img = new Image();
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(logoMarkSvg(LOGO_INK));
-  await Promise.all([img.decode(), document.fonts.load('700 90px "Space Grotesk Variable"').catch(() => {})]);
-  const cx = W / 2;
-  const top = 400;
-  const markH = 330;
-  const markW = markH * (230 / 250);
-  g.drawImage(img, cx - markW / 2, top, markW, markH);
-  g.fillStyle = LOGO_INK;
-  g.font = '700 96px "Space Grotesk Variable", "Space Grotesk", sans-serif';
-  g.textAlign = 'center';
-  g.textBaseline = 'alphabetic';
-  if ('letterSpacing' in g) (g as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '4px';
-  g.fillText(LOGO_WORD, cx + 4, top + markH + 105);
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(logoWordmarkSvg(color));
+  await img.decode();
+  const [, , w, h] = LOGO_WORDMARK_VIEWBOX.split(' ').map(Number);
+  return { img, ratio: w / h };
+}
 
-  // Gotas de condensación
-  for (let i = 0; i < 320; i++) {
-    const x = rand(0, W);
-    const y = rand(240, 1000);
-    const rx = rand(2.5, 9);
-    const ry = rx * rand(1.1, 1.5);
-    const grd = g.createRadialGradient(x - rx * 0.3, y - ry * 0.35, 0, x, y, ry);
-    grd.addColorStop(0, 'rgba(255,255,255,0.85)');
-    grd.addColorStop(0.35, 'rgba(255,248,235,0.25)');
-    grd.addColorStop(0.85, 'rgba(120,70,30,0.12)');
-    grd.addColorStop(1, 'rgba(120,70,30,0)');
+/** Papel blanco del vaso, con sombra de contacto horneada bajo/sobre la faja */
+function paperTexture() {
+  const W = 1024;
+  const Hh = 1024;
+  const [c, g] = canvas2d(W, Hh);
+  g.fillStyle = '#f4f1eb';
+  g.fillRect(0, 0, W, Hh);
+  speckle(g, W, Hh, 9000, ['rgba(120,100,80,0.05)', 'rgba(255,255,255,0.5)'], [1, 2.5]);
+
+  // y del canvas: 0 = borde superior del vaso
+  const yOf = (y: number) => ((Y_TOP - y) / H) * Hh;
+  const ao = (y: number, dir: 1 | -1, size: number, a: number) => {
+    const y0 = yOf(y);
+    const grd = g.createLinearGradient(0, y0, 0, y0 + dir * size);
+    grd.addColorStop(0, `rgba(70,50,35,${a})`);
+    grd.addColorStop(1, 'rgba(70,50,35,0)');
     g.fillStyle = grd;
+    g.fillRect(0, Math.min(y0, y0 + dir * size), W, size);
+  };
+  ao(SLEEVE_TO, -1, 40, 0.16); // justo encima de la faja
+  ao(SLEEVE_FROM, 1, 46, 0.2); // justo debajo de la faja
+  ao(Y0, -1, 70, 0.12); // base
+  ao(Y_TOP, 1, 30, 0.08); // bajo el borde enrollado
+
+  // Costura vertical del vaso (queda atrás, u = 0)
+  g.fillStyle = 'rgba(110,95,80,0.12)';
+  g.fillRect(0, 0, 3, Hh);
+  g.fillRect(W - 3, 0, 3, Hh);
+  return c;
+}
+
+/** Faja de cartón kraft con el logotipo impreso */
+async function sleeveTexture() {
+  const W = 2048;
+  const Hh = 480;
+  const [c, g] = canvas2d(W, Hh);
+  g.fillStyle = '#b98b5d';
+  g.fillRect(0, 0, W, Hh);
+
+  // Manchas suaves de tono (el kraft nunca es parejo)
+  for (let i = 0; i < 60; i++) {
+    const x = rand(0, W);
+    const y = rand(0, Hh);
+    const r = rand(40, 160);
+    const grd = g.createRadialGradient(x, y, 0, x, y, r);
+    const light = Math.random() > 0.5;
+    grd.addColorStop(0, light ? 'rgba(214,170,120,0.08)' : 'rgba(140,95,55,0.07)');
+    grd.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grd;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  // Fibras: trazos cortos
+  g.lineWidth = 1;
+  for (let i = 0; i < 2600; i++) {
+    const x = rand(0, W);
+    const y = rand(0, Hh);
+    const a = rand(-0.5, 0.5);
+    const l = rand(4, 16);
+    g.strokeStyle = Math.random() > 0.5 ? 'rgba(232,196,150,0.22)' : 'rgba(110,72,40,0.2)';
     g.beginPath();
-    g.ellipse(x, y, rx, ry, 0, 0, TAU);
-    g.fill();
+    g.moveTo(x, y);
+    g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+    g.stroke();
+  }
+  speckle(g, W, Hh, 1600, ['rgba(70,45,25,0.35)', 'rgba(240,210,170,0.3)'], [1, 2.2]);
+
+  // Logotipo impreso en tinta casi negra
+  const { img, ratio } = await loadWordmark('#2a211b');
+  const lh = Hh * 0.46;
+  const lw = lh * ratio;
+  g.globalAlpha = 0.93;
+  g.drawImage(img, W / 2 - lw / 2, Hh / 2 - lh / 2, lw, lh);
+  g.globalAlpha = 1;
+  // La tinta absorbe parte de la fibra: imperfecciones de impresión encima
+  speckle(g, W, Hh, 1400, ['rgba(185,139,93,0.35)'], [1, 2]);
+
+  // Bordes ligeramente más oscuros (corte del cartón)
+  for (const [y, d] of [
+    [0, 1],
+    [Hh, -1],
+  ] as const) {
+    const grd = g.createLinearGradient(0, y, 0, y + d * 14);
+    grd.addColorStop(0, 'rgba(90,60,35,0.35)');
+    grd.addColorStop(1, 'rgba(90,60,35,0)');
+    g.fillStyle = grd;
+    g.fillRect(0, Math.min(y, y + d * 14), W, 14);
   }
   return c;
 }
 
-/** Degradado vertical para los brillos fijos del plástico */
-function streakTexture() {
-  const [c, g] = canvas2d(64, 512);
-  const grad = g.createLinearGradient(0, 512, 0, 0);
-  grad.addColorStop(0, 'rgba(255,255,255,0)');
-  grad.addColorStop(0.2, 'rgba(255,255,255,0.7)');
-  grad.addColorStop(0.75, 'rgba(255,255,255,0.9)');
-  grad.addColorStop(1, 'rgba(255,255,255,0.2)');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 64, 512);
+/** Superficie del café: crema con el logotipo dibujado en espuma */
+async function coffeeTexture() {
+  const S = 1024;
+  const [c, g] = canvas2d(S, S);
+  const m = S / 2;
+  const base = g.createRadialGradient(m, m, 0, m, m, m);
+  base.addColorStop(0, '#9c6a42');
+  base.addColorStop(0.7, '#8a5a36');
+  base.addColorStop(0.9, '#6f4628');
+  base.addColorStop(1, '#4e2b15');
+  g.fillStyle = base;
+  g.fillRect(0, 0, S, S);
+
+  // Vetas de crema
+  for (let i = 0; i < 220; i++) {
+    const a = rand(0, TAU);
+    const d = rand(0, m * 0.9);
+    g.fillStyle = `rgba(${Math.random() > 0.5 ? '196,140,88' : '110,62,30'},${rand(0.05, 0.14)})`;
+    g.beginPath();
+    g.ellipse(m + Math.cos(a) * d, m + Math.sin(a) * d, rand(10, 46), rand(4, 14), a + Math.PI / 2, 0, TAU);
+    g.fill();
+  }
+  // Anillo de espuma junto al borde
+  g.strokeStyle = 'rgba(214,170,120,0.35)';
+  g.lineWidth = 26;
+  g.filter = 'blur(10px)';
+  g.beginPath();
+  g.arc(m, m, m * 0.86, 0, TAU);
+  g.stroke();
+  g.filter = 'none';
+
+  // Logotipo en espuma: bordes suaves con sombra del mismo color
+  const { img, ratio } = await loadWordmark('#efdcc0');
+  const lw = S * 0.66;
+  const lh = lw / ratio;
+  g.shadowColor = 'rgba(239,220,192,0.9)';
+  g.shadowBlur = 14;
+  g.globalAlpha = 0.92;
+  g.drawImage(img, m - lw / 2, m - lh / 2 - S * 0.04, lw, lh);
+  g.shadowBlur = 0;
+  g.globalAlpha = 1;
+  speckle(g, S, S, 2500, ['rgba(255,240,220,0.18)', 'rgba(80,45,20,0.15)'], [1, 3]);
+  return c;
+}
+
+/** Sombra de contacto (degradado radial) */
+function shadowTexture() {
+  const [c, g] = canvas2d(256, 256);
+  const grd = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  grd.addColorStop(0, 'rgba(45,40,40,0.5)');
+  grd.addColorStop(0.42, 'rgba(45,40,40,0.32)');
+  grd.addColorStop(0.6, 'rgba(45,40,40,0.08)');
+  grd.addColorStop(1, 'rgba(35,40,50,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 256, 256);
+  return c;
+}
+
+/** Relieve fino para papel y cartón */
+function bumpTexture() {
+  const [c, g] = canvas2d(512, 512);
+  g.fillStyle = '#808080';
+  g.fillRect(0, 0, 512, 512);
+  speckle(g, 512, 512, 12000, ['rgba(255,255,255,0.25)', 'rgba(0,0,0,0.25)'], [1, 2]);
   return c;
 }
 
@@ -202,7 +242,6 @@ export async function initCup(reduced: boolean) {
   const host = document.querySelector<HTMLElement>('[data-cup]');
   if (!host) return;
   const fallback = host.querySelector<HTMLElement>('[data-cup-fallback]');
-  const shadow = host.querySelector<HTMLElement>('[data-cup-shadow]');
 
   let renderer: WebGLRenderer;
   try {
@@ -211,12 +250,12 @@ export async function initCup(reduced: boolean) {
     fallback?.removeAttribute('hidden');
     return;
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.95;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.toneMapping = NeutralToneMapping;
+  renderer.toneMappingExposure = 1;
   const canvas = renderer.domElement;
   canvas.className = 'absolute inset-0 size-full cursor-grab touch-pan-y active:cursor-grabbing';
-  canvas.setAttribute('aria-label', 'Vaso de Ice Cappuccino en 3D. Arrástralo para girarlo.');
+  canvas.setAttribute('aria-label', 'Vaso de café Casuto. Arrástralo para girarlo.');
   canvas.setAttribute('role', 'img');
   canvas.style.opacity = '0';
   host.append(canvas);
@@ -224,29 +263,33 @@ export async function initCup(reduced: boolean) {
   const scene = new Scene();
   const pmrem = new PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.7;
+  scene.environmentIntensity = 0.55;
 
-  const camera = new PerspectiveCamera(28, 1, 0.1, 100);
-  camera.position.set(0, 2.3, 11);
+  const camera = new PerspectiveCamera(16, 1, 0.1, 100);
+  camera.position.set(0, 5.4, 13.6);
   camera.lookAt(0, -0.05, 0);
 
-  const key = new DirectionalLight(0xfff1e0, 2.4);
-  key.position.set(3, 5, 4);
-  const rim = new DirectionalLight(0xe8a87c, 3);
-  rim.position.set(-4, 2, -3);
-  const fill = new DirectionalLight(0x9fc3e0, 0.7);
-  fill.position.set(-3, -1, 3);
-  scene.add(key, rim, fill);
+  // Luz de estudio: ventana suave a la izquierda, relleno frío a la derecha
+  const key = new DirectionalLight(0xfff4e8, 2.1);
+  key.position.set(-5, 6, 5);
+  const fill = new DirectionalLight(0xdfe8f2, 0.55);
+  fill.position.set(5, 1, 3);
+  const back = new DirectionalLight(0xffffff, 0.8);
+  back.position.set(2, 4, -5);
+  scene.add(key, fill, back);
 
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
-  const tex = (c: HTMLCanvasElement) => {
+  const tex = (c: HTMLCanvasElement, color = true) => {
     const t = new CanvasTexture(c);
-    t.colorSpace = SRGBColorSpace;
+    if (color) t.colorSpace = SRGBColorSpace;
     t.anisotropy = maxAniso;
     return t;
   };
+  const bump = tex(bumpTexture(), false);
+  bump.wrapS = bump.wrapT = RepeatWrapping;
+  bump.repeat.set(4, 3);
 
-  // Jerarquía: root (altura, flotación, scroll) > tilt (inclinación) > spin (giro: lo asimétrico)
+  // Jerarquía: root (altura, scroll) > tilt (inclinación) > spin (giro)
   const root = new Group();
   const tilt = new Group();
   const spin = new Group();
@@ -254,87 +297,52 @@ export async function initCup(reduced: boolean) {
   tilt.add(spin);
   scene.add(root);
 
-  // Café
-  const liquid = new Mesh(
-    lathe(profile(0.962, Y0 + 0.06, Y_LIQ, false, 48)),
-    new MeshStandardMaterial({ map: tex(liquidTexture()), roughness: 0.55 }),
-  );
-  spin.add(liquid);
-
-  // Espuma en domo con UV planas (vista desde arriba)
-  const rLiq = radiusAt(Y_LIQ) * 0.962;
-  const foamGeo = new SphereGeometry(rLiq, 64, 16, 0, TAU, 0, Math.PI / 2);
-  const pos = foamGeo.attributes.position;
-  const uv = foamGeo.attributes.uv;
-  for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / rLiq / 2 + 0.5, pos.getZ(i) / rLiq / 2 + 0.5);
-  const foam = new Mesh(foamGeo, new MeshStandardMaterial({ map: tex(foamTexture()), roughness: 0.9 }));
-  foam.scale.y = 0.2;
-  foam.position.y = Y_LIQ;
-  spin.add(foam);
-
-  // Granos de café sobre la espuma
-  const beanMat = new MeshStandardMaterial({ color: 0x3b2112, roughness: 0.32 });
-  const beanGeo = new SphereGeometry(0.13, 24, 16);
-  [
-    [-0.32, 0.1, 0.4],
-    [0.05, -0.28, -0.3],
-    [0.38, 0.22, 1.2],
-  ].forEach(([x, z, ry]) => {
-    const bean = new Mesh(beanGeo, beanMat);
-    const d = Math.hypot(x, z) / rLiq;
-    bean.scale.set(1, 0.5, 0.72);
-    bean.position.set(x, Y_LIQ + rLiq * 0.2 * Math.sqrt(1 - d * d) + 0.035, z);
-    bean.rotation.set(0.1, ry, 0);
-    // Surco del grano
-    const groove = new Mesh(new TorusGeometry(0.075, 0.012, 6, 24, Math.PI), new MeshStandardMaterial({ color: 0x1a0d06, roughness: 0.6 }));
-    groove.rotation.x = -Math.PI / 2;
-    groove.position.y = 0.06;
-    bean.add(groove);
-    spin.add(bean);
-  });
-
-  // Logo + gotas impresos sobre el plástico
-  const decal = new Mesh(
-    lathe(profile(1.006, Y0, Y_TOP, false)),
-    new MeshStandardMaterial({ map: tex(await decalTexture()), transparent: true, roughness: 0.3, depthWrite: false }),
-  );
-  decal.renderOrder = 1;
-  spin.add(decal);
-
-  // Plástico transparente (simétrico: va en tilt, no gira)
-  const plastic = new MeshPhysicalMaterial({
-    color: 0xffffff,
-    roughness: 0.05,
-    transparent: true,
-    opacity: 0.09,
-    clearcoat: 1,
-    clearcoatRoughness: 0.04,
+  // Vaso de papel (abierto arriba, con fondo; se ve el interior blanco)
+  const cupPts = [new Vector2(0, Y0 + 0.03), new Vector2(R_BOT - 0.04, Y0 + 0.03), new Vector2(R_BOT, Y0 + 0.07), ...profile(1, Y0 + 0.07, Y_TOP)];
+  const paper = new MeshStandardMaterial({
+    map: tex(paperTexture()),
+    roughness: 0.82,
+    bumpMap: bump,
+    bumpScale: 0.25,
     side: DoubleSide,
-    depthWrite: false,
-    envMapIntensity: 1.6,
   });
-  const shell = new Mesh(lathe(profile(1, Y0, Y_TOP, true)), plastic);
-  shell.renderOrder = 2;
-  const lip = new Mesh(new TorusGeometry(R_TOP + 0.01, 0.04, 12, SEG), plastic.clone());
-  (lip.material as MeshPhysicalMaterial).opacity = 0.55;
-  lip.rotation.x = Math.PI / 2;
-  lip.position.y = Y_TOP;
-  lip.renderOrder = 2;
-  tilt.add(shell, lip);
+  const cup = new Mesh(lathe(cupPts), paper);
+  spin.add(cup);
 
-  // Brillos verticales fijos respecto a la luz
-  const streakMat = new MeshBasicMaterial({
-    map: new CanvasTexture(streakTexture()),
-    transparent: true,
-    blending: AdditiveBlending,
-    depthWrite: false,
-    opacity: 0.32,
-  });
-  const streakA = new Mesh(lathe(profile(1.012, Y0 + 0.15, Y_TOP - 0.05, false, 16), -0.72, 0.2), streakMat);
-  const streakB = new Mesh(lathe(profile(1.012, Y0 + 0.3, Y_TOP - 0.1, false, 16), 0.62, 0.07), streakMat.clone());
-  (streakB.material as MeshBasicMaterial).opacity = 0.2;
-  streakA.renderOrder = streakB.renderOrder = 3;
-  tilt.add(streakA, streakB);
+  // Borde enrollado
+  const rim = new Mesh(new TorusGeometry(R_TOP + 0.01, 0.048, 16, SEG), new MeshStandardMaterial({ color: 0xf6f3ee, roughness: 0.6 }));
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = Y_TOP;
+  spin.add(rim);
+
+  // Café con el logo en espuma
+  const rCoffee = radiusAt(Y_COFFEE) - 0.012;
+  const coffee = new Mesh(new CircleGeometry(rCoffee, SEG), new MeshStandardMaterial({ map: tex(await coffeeTexture()), roughness: 0.38 }));
+  coffee.rotation.x = -Math.PI / 2;
+  coffee.position.y = Y_COFFEE;
+  spin.add(coffee);
+
+  // Faja kraft (un poco despegada del vaso) con cantos de cartón
+  const kraft = new MeshStandardMaterial({ map: tex(await sleeveTexture()), roughness: 0.9, bumpMap: bump, bumpScale: 0.6 });
+  const SLEEVE_R = 1.028;
+  const sleeve = new Mesh(lathe(profile(SLEEVE_R, SLEEVE_FROM, SLEEVE_TO, 24)), kraft);
+  spin.add(sleeve);
+  const edgeMat = new MeshStandardMaterial({ color: 0x9c7149, roughness: 0.95 });
+  for (const y of [SLEEVE_FROM, SLEEVE_TO]) {
+    const edge = new Mesh(new TorusGeometry(radiusAt(y) * SLEEVE_R - 0.006, 0.011, 6, SEG), edgeMat);
+    edge.rotation.x = Math.PI / 2;
+    edge.position.y = y;
+    spin.add(edge);
+  }
+
+  // Sombra de contacto en el "suelo" (no gira ni se inclina)
+  const shadow = new Mesh(
+    new PlaneGeometry(3.4, 3.4),
+    new MeshBasicMaterial({ map: tex(shadowTexture()), transparent: true, depthWrite: false }),
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = Y0 + 0.005;
+  root.add(shadow);
 
   /* ---------- Tamaño ---------- */
   const resize = () => {
@@ -370,9 +378,9 @@ export async function initCup(reduced: boolean) {
     if (e.pointerType !== 'mouse') return;
     const nx = (e.clientX / innerWidth) * 2 - 1;
     const ny = (e.clientY / innerHeight) * 2 - 1;
-    s.tz = -nx * 0.12;
-    s.tx = ny * 0.08;
-    s.look = nx * 0.45;
+    s.tz = -nx * 0.05;
+    s.tx = ny * 0.04;
+    s.look = nx * 0.25;
   });
   hero.addEventListener('pointerleave', () => (s.tz = s.tx = s.look = 0));
 
@@ -384,7 +392,7 @@ export async function initCup(reduced: boolean) {
   });
   canvas.addEventListener('pointermove', (e) => {
     if (!s.dragging) return;
-    const d = (e.clientX - s.lastX) * 0.012;
+    const d = (e.clientX - s.lastX) * 0.01;
     s.lastX = e.clientX;
     s.spin += d;
     s.vel = d * 60;
@@ -408,28 +416,20 @@ export async function initCup(reduced: boolean) {
 
     if (!s.dragging) {
       s.spin += s.vel * dt;
-      s.vel *= Math.exp(-dt * 2.5);
-      if (Math.abs(s.vel) < 0.6) {
-        // Vuelve a mostrar el logo, con un vaivén suave
-        const front = Math.round(s.spin / TAU) * TAU + (reduced ? 0 : Math.sin(s.t * 0.6) * 0.3) + s.look;
-        s.spin += (front - s.spin) * ease(2.2);
+      s.vel *= Math.exp(-dt * 3);
+      if (Math.abs(s.vel) < 0.5) {
+        // Vuelve a mostrar el logo, con un vaivén muy lento
+        const front = Math.round(s.spin / TAU) * TAU + (reduced ? 0 : Math.sin(s.t * 0.45) * 0.14) + s.look;
+        s.spin += (front - s.spin) * ease(2);
       }
     }
-    s.tiltX += (s.tx - s.tiltX) * ease(4);
-    s.tiltZ += (s.tz - s.tiltZ) * ease(4);
+    s.tiltX += (s.tx - s.tiltX) * ease(3);
+    s.tiltZ += (s.tz - s.tiltZ) * ease(3);
     s.scroll += (s.scrollTarget - s.scroll) * ease(8);
 
-    const float = reduced ? 0 : Math.sin(s.t * 1.3) * 0.09;
-    root.position.y = s.introY + float + s.scroll * 0.4; // dentro del cuadro: movimiento contenido
-    root.scale.setScalar(1 - s.scroll * 0.06);
-    tilt.rotation.set(0.06 + s.tiltX + s.scroll * 0.25, 0, s.tiltZ - s.scroll * 0.2);
-    spin.rotation.y = s.spin + s.introSpin + s.scroll * Math.PI * 0.9;
-
-    if (shadow) {
-      const k = 1 - float * 1.6 - s.introY * 0.12;
-      shadow.style.scale = String(Math.max(0.3, k));
-      shadow.style.opacity = String(Math.max(0, 0.9 - s.scroll * 1.5 - s.introY * 0.2));
-    }
+    root.position.y = s.introY + s.scroll * 0.3;
+    tilt.rotation.set(s.tiltX + s.scroll * 0.12, 0, s.tiltZ - s.scroll * 0.06);
+    spin.rotation.y = s.spin + s.introSpin + s.scroll * 0.7;
     renderer.render(scene, camera);
   };
 
@@ -441,9 +441,9 @@ export async function initCup(reduced: boolean) {
     running = entry.isIntersecting;
   }).observe(host);
 
-  /* ---------- Entrada ---------- */
-  gsap.to(canvas, { opacity: 1, duration: reduced ? 0 : 0.6 });
+  /* ---------- Entrada: aparece como si lo dejaran sobre la mesa ---------- */
+  gsap.to(canvas, { opacity: 1, duration: reduced ? 0 : 0.9, ease: 'power2.out' });
   if (!reduced) {
-    gsap.fromTo(s, { introY: 4.5, introSpin: -TAU * 1.25 }, { introY: 0, introSpin: 0, duration: 2.1, ease: 'expo.out' });
+    gsap.fromTo(s, { introY: 0.35, introSpin: -0.7 }, { introY: 0, introSpin: 0, duration: 1.8, ease: 'expo.out' });
   }
 }

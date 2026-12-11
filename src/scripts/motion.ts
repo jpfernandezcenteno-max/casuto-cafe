@@ -36,7 +36,6 @@ function intro() {
     .from(lines, { yPercent: 105, filter: 'blur(8px)', duration: 1.4, stagger: 0.12, clearProps: 'filter' })
     // Cuadro del vaso: sube y se revela como un obturador
     .from('[data-hero-card]', { y: 60, autoAlpha: 0, duration: 1.3 }, 0.15)
-    .from('[data-hero-card]', { clipPath: 'inset(100% 0% 0% 0%)', duration: 1.3, ease: 'expo.inOut', clearProps: 'clipPath' }, 0.15)
     .from(
       ['[data-hero-kicker]', '[data-hero-copy]', '[data-hero-cta]', '[data-hero-foot]'],
       { y: 16, autoAlpha: 0, duration: 1, stagger: 0.08 },

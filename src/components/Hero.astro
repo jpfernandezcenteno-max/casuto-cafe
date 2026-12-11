@@ -2,11 +2,11 @@
 import { MENU, imgSrc } from '../data/menu';
 import { SITE, money } from '../config';
 
-// Producto que se muestra en 3D: Cappuccino en su versión fría
+// Producto que se muestra en 3D: Cappuccino caliente en vaso de papel Casuto
 const featured = MENU.flatMap((c) => c.items).find((p) => p.id === 'cappuccino')!;
-const coldChoice = featured.groups?.[0]?.choices.find((c) => c.id === 'frio');
-const price = featured.price + (coldChoice?.delta ?? 0);
-const coldImg = coldChoice?.img ?? featured.img!;
+const hotChoice = featured.groups?.[0]?.choices[0];
+const price = featured.price + (hotChoice?.delta ?? 0);
+const heroImg = hotChoice?.img ?? featured.img!;
 ---
 
 <section id="top" data-hero class="relative flex min-h-[100svh] flex-col pt-16">
@@ -36,49 +36,42 @@ const coldImg = coldChoice?.img ?? featured.img!;
       </div>
     </div>
 
-    <!-- Cuadro estilo referencia con el vaso 3D en lugar de la foto -->
+    <!-- Vaso 3D, sin cuadro: protagonista del hero -->
     <figure
       data-intro
       data-hero-card
       data-product={featured.id}
       data-name={featured.name}
-      data-variant={coldChoice?.label ?? 'Frío'}
+      data-variant={hotChoice?.label ?? 'Caliente'}
       data-price={price}
-      data-img={imgSrc(coldImg, 160)}
-      class="mx-auto flex w-full max-w-[min(100%,calc((100svh-13rem)*0.72))] flex-col border border-linea bg-niebla/25 p-3 md:col-span-6 md:mr-0 md:p-4"
+      data-img={imgSrc(heroImg, 160)}
+      class="relative mx-auto flex w-full max-w-[min(100%,calc((100svh-11rem)*0.91))] flex-col items-center md:col-span-6 md:mr-0"
     >
-      <div class="label flex justify-between text-azul/50">
-        <span>01</span>
-        <span>Arrastra para girar ↔</span>
-      </div>
-
       <!-- Three.js se monta aquí -->
-      <div data-cup class="relative my-2 aspect-square w-full md:aspect-[4/5]">
-        <div data-cup-shadow aria-hidden="true" class="absolute bottom-[19%] left-1/2 h-[5%] w-[36%] -translate-x-1/2 rounded-[50%] bg-azul/25 blur-lg"></div>
+      <div data-cup class="relative aspect-[10/11] w-full">
         <img
           data-cup-fallback
           hidden
-          src={imgSrc(coldImg, 640)}
+          src={imgSrc(heroImg, 640)}
           width="640"
           height="800"
-          alt="Ice Cappuccino"
+          alt="Cappuccino Casuto"
           class="absolute inset-[10%] rounded-2xl object-cover"
         />
       </div>
 
-      <figcaption class="flex items-center justify-between gap-3">
-        <span class="label text-azul/70">Ice Cappuccino · helado</span>
-        <span class="flex items-center gap-3">
-          <span class="label text-[13px] text-azul">{money(price)}</span>
-          <button
-            type="button"
-            data-add
-            class="label grid size-9 place-items-center bg-azul text-crema transition-[background-color,transform] duration-300 hover:bg-azul-deep active:scale-95"
-            aria-label="Agregar Ice Cappuccino al pedido"
-          >
-            <svg class="size-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v12M2 8h12" /></svg>
-          </button>
-        </span>
+      <figcaption class="-mt-2 flex items-center gap-4 md:-mt-4">
+        <span class="label text-azul/60">Cappuccino · caliente</span>
+        <span class="h-px w-8 bg-azul/20"></span>
+        <span class="label text-[13px] text-azul">{money(price)}</span>
+        <button
+          type="button"
+          data-add
+          class="label grid size-9 place-items-center rounded-full bg-azul text-crema transition-[background-color,transform] duration-300 hover:bg-azul-deep active:scale-95"
+          aria-label="Agregar Cappuccino al pedido"
+        >
+          <svg class="size-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v12M2 8h12" /></svg>
+        </button>
       </figcaption>
     </figure>
   </div>
