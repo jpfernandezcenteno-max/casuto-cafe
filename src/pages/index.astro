@@ -25,6 +25,7 @@ import Cart from '../components/Cart.astro';
 <script>
   import { initCart } from '../scripts/cart-ui';
   import { initMotion } from '../scripts/motion';
+  import { initLocal } from '../scripts/local';
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Cada parte arranca aislada: si una falla, las demás siguen funcionando
@@ -37,6 +38,7 @@ import Cart from '../components/Cart.astro';
   };
   safe('carrito', () => initCart(reduced));
   safe('animaciones', () => initMotion(reduced));
+  safe('local', initLocal);
   // Three.js va en un chunk aparte: no bloquea la primera pintura
   import('../scripts/cup3d').then((m) => m.initCup(reduced)).catch((e) => console.error('[casuto] vaso 3D', e));
 </script>

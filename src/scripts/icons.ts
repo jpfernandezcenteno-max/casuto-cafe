@@ -18,6 +18,9 @@ export const ICONS = {
   plus: '<path d="M12 6v12M6 12h12"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
   chevron: '<path d="m6 9 6 6 6-6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  route: '<path d="M3.5 10.5 20 4l-6.5 16.5-2.5-7-7.5-3z"/>',
+  map: '<path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z"/><path d="M9 4v14M15 6v14"/>',
 } as const;
 
 export type IconName = keyof typeof ICONS;
@@ -28,3 +31,7 @@ export const icon = (name: IconName, cls = 'size-5') =>
 /** Ícono para cada medio de pago */
 export const PAYMENT_ICON: Record<string, IconName> = { Yape: 'phone', Plin: 'phone', Efectivo: 'cash' };
 export const paymentIcon = (p: string): IconName => PAYMENT_ICON[p] ?? 'card';
+
+/** Logo de WhatsApp (relleno) */
+export const WHATSAPP_PATH =
+  'M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z';

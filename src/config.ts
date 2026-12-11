@@ -7,13 +7,27 @@ export const SITE = {
   whatsapp: '51900000000',
   currency: 'S/',
   address: 'City Center, Av. Villa Hermosa 7, Cerro Colorado, Arequipa',
+  addressShort: 'Av. Villa Hermosa 7, Cerro Colorado',
+  addressNote: 'Dentro de City Center, Arequipa.',
   maps: 'https://maps.app.goo.gl/YcN7bptcQF91NuhN7', // Casuto Café | Arequipa
-  hours: [
-    { days: 'Lun – Vie', time: '8:00 – 17:00' },
-    { days: 'Sáb – Dom', time: 'Cerrado' },
-  ],
+  coords: { lat: -16.3871432, lng: -71.5565402 },
+  timezone: 'America/Lima',
   instagram: 'https://instagram.com/',
 };
+
+// Horario por día (0 = lunes). null = cerrado. Formato 24 h "HH:MM".
+export const SCHEDULE: { day: string; hours: [open: string, close: string] | null }[] = [
+  { day: 'Lunes', hours: ['08:00', '17:00'] },
+  { day: 'Martes', hours: ['08:00', '17:00'] },
+  { day: 'Miércoles', hours: ['08:00', '17:00'] },
+  { day: 'Jueves', hours: ['08:00', '17:00'] },
+  { day: 'Viernes', hours: ['08:00', '17:00'] },
+  { day: 'Sábado', hours: null },
+  { day: 'Domingo', hours: null },
+];
+
+/** "08:00" → "8:00" */
+export const hhmm = (t: string) => t.replace(/^0/, '');
 
 // TODO: confirmar distritos y tarifas reales
 export const ZONES = [

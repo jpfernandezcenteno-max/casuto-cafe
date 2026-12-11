@@ -1,38 +1,116 @@
 ---
-import { SITE } from '../config';
+import { SITE, SCHEDULE, hhmm } from '../config';
+import { WHATSAPP_PATH } from '../scripts/icons';
+import Icon from './Icon.astro';
 import Wordmark from './Wordmark.astro';
+
+const wa = `https://wa.me/${SITE.whatsapp}`;
+const btn = 'inline-flex items-center justify-center gap-2.5 rounded-full px-5 py-3.5 sm:px-6 text-sm font-semibold transition-[background-color,border-color,color,transform] duration-300 active:scale-[0.97]';
 ---
 
-<footer id="local" class="overflow-hidden pt-24 pb-32 md:pt-32">
-  <div class="mx-auto grid max-w-7xl gap-2 px-5 sm:grid-cols-2 md:gap-3 md:px-8 lg:grid-cols-3">
-    <div data-reveal class="border border-linea p-5 sm:p-6">
-      <p class="label text-azul/50">Dónde estamos //</p>
-      <p class="mt-6 text-lg font-medium">{SITE.address}</p>
-      <a
-        href={SITE.maps}
-        target="_blank"
-        rel="noopener"
-        class="label mt-2 inline-block text-azul/60 underline underline-offset-4 hover:text-azul">Abrir en Maps</a
+<!-- El local: horario con estado en vivo + mapa bajo demanda -->
+<section id="local" class="pt-24 md:pt-32">
+  <div class="mx-auto max-w-7xl px-5 md:px-8">
+    <p data-reveal class="label flex items-center gap-2 text-durazno"><Icon name="pin" class="size-4" />El local //</p>
+    <h2 data-split class="display mt-4 text-[clamp(3rem,9vw,7.5rem)]">Pasa, pide y sigue.</h2>
+    <p data-reveal class="mt-5 max-w-md leading-relaxed text-azul/65">
+      Estamos en City Center. Todo sale para llevar y rápido: tú sigues con tu día, nosotros con la cafetera.
+    </p>
+
+    <div class="mt-10 grid gap-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <!-- Horario -->
+      <div data-reveal class="rounded-3xl border border-linea bg-niebla/25 p-6 sm:p-7">
+        <p data-open-status data-state="closed" class="group/status flex items-center gap-2.5 text-sm font-semibold text-azul/60 data-[state=open]:text-[#2e8a55] data-[state=soon]:text-[#b8742a]">
+          <span class="relative flex size-2.5">
+            <span class="absolute inline-flex size-full animate-ping rounded-full bg-current opacity-60 group-data-[state=closed]/status:hidden"></span>
+            <span class="relative inline-flex size-2.5 rounded-full bg-current"></span>
+          </span>
+          <span data-status-text>Horario de atención</span>
+        </p>
+
+        <ul class="mt-4">
+          {
+            SCHEDULE.map((d, i) => (
+              <li
+                data-day={i}
+                class="group flex items-center justify-between gap-4 border-b border-linea py-3.5 text-[15px] last:border-0 data-[today]:font-semibold"
+              >
+                <span class="flex items-center gap-2.5">
+                  {d.day}
+                  <span class="label hidden rounded-full bg-durazno px-2 py-0.5 text-[10px] text-azul-deep group-data-[today]:inline">Hoy</span>
+                </span>
+                <span class:list={['font-display tabular-nums', d.hours ? 'text-azul/70 group-data-[today]:text-azul' : 'text-azul/40']}>
+                  {d.hours ? `${hhmm(d.hours[0])} – ${hhmm(d.hours[1])}` : 'Cerrado'}
+                </span>
+              </li>
+            ))
+          }
+        </ul>
+
+        <div class="mt-5 flex gap-3 border-t border-linea pt-5">
+          <span class="grid size-10 shrink-0 place-items-center rounded-full bg-azul text-crema"><Icon name="pin" class="size-5" /></span>
+          <div>
+            <p class="font-display text-lg leading-tight font-bold">{SITE.addressShort}</p>
+            <p class="mt-1 text-sm text-azul/60">{SITE.addressNote}</p>
+          </div>
+        </div>
+
+        <div class="mt-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          <a href={SITE.maps} target="_blank" rel="noopener" class:list={[btn, 'bg-durazno text-azul-deep hover:bg-azul hover:text-crema']}>
+            <Icon name="route" class="size-[18px]" />Cómo llegar
+          </a>
+          <a href={wa} target="_blank" rel="noopener" class:list={[btn, 'border border-azul/25 hover:border-azul hover:bg-azul hover:text-crema']}>
+            <svg class="size-[18px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={WHATSAPP_PATH} /></svg>WhatsApp
+          </a>
+        </div>
+      </div>
+
+      <!-- Mapa: no carga nada de Google hasta que lo abren -->
+      <div
+        data-reveal
+        data-map
+        data-lat={SITE.coords.lat}
+        data-lng={SITE.coords.lng}
+        class="relative min-h-[320px] overflow-hidden rounded-3xl border border-linea bg-niebla/25 bg-[repeating-linear-gradient(135deg,transparent_0_22px,rgb(45_90_123/0.05)_22px_23px)]"
       >
-    </div>
-    <div data-reveal class="border border-linea p-5 sm:p-6">
-      <p class="label text-azul/50">Horario //</p>
-      <ul class="mt-6 space-y-1 text-lg font-medium">
-        {SITE.hours.map((h) => <li class="flex justify-between gap-4"><span class="text-azul/60">{h.days}</span><span class="font-display tabular-nums">{h.time}</span></li>)}
-      </ul>
-      <p class="mt-3 text-sm text-azul/50">Solo para llevar. Tú sigues, nosotros te recargamos.</p>
-    </div>
-    <div data-reveal class="border border-linea p-5 sm:col-span-2 sm:p-6 lg:col-span-1">
-      <p class="label text-azul/50">Escríbenos //</p>
-      <div class="mt-6 flex flex-col gap-1 text-lg font-medium">
-        <a href={`https://wa.me/${SITE.whatsapp}`} target="_blank" rel="noopener" class="hover:text-durazno">WhatsApp ↗</a>
-        <a href={SITE.instagram} target="_blank" rel="noopener" class="hover:text-durazno">Instagram ↗</a>
+        <button type="button" data-map-open class="group absolute inset-0 flex flex-col items-center justify-center gap-1 text-center">
+          <span class="grid size-14 rotate-45 place-items-center rounded-full rounded-br-none bg-durazno text-azul-deep shadow-lg shadow-durazno/40 transition-transform duration-500 ease-out-expo group-hover:-translate-y-1.5">
+            <Icon name="pin" class="size-6 -rotate-45" />
+          </span>
+          <span class="mt-4 font-display text-lg font-bold">Ver el mapa</span>
+          <span class="text-sm text-azul/55">Se carga solo si lo abres</span>
+        </button>
       </div>
     </div>
   </div>
+</section>
 
-  <div data-footer-word aria-hidden="true" class="mt-20 flex justify-center px-5 text-azul select-none">
+<!-- Cierre -->
+<section class="relative isolate mt-24 overflow-hidden bg-azul py-24 text-center text-crema md:mt-32 md:py-32">
+  <div aria-hidden="true" class="zigzag absolute inset-0 -z-10 opacity-25"></div>
+  <div aria-hidden="true" class="absolute inset-x-0 bottom-0 -z-10 h-3/4 bg-[radial-gradient(ellipse_at_bottom,rgb(232_168_124/0.35),transparent_65%)]"></div>
+  <div class="mx-auto max-w-6xl px-5">
+    <h2 data-split class="display text-[clamp(3rem,8.4vw,7.6rem)]">¿Sin café? <span class="text-durazno">Casuto.</span></h2>
+    <p data-reveal class="mx-auto mt-6 max-w-md leading-relaxed text-crema/70">
+      Arma tu pedido en un minuto o escríbenos directo. La cafetera no descansa (de lunes a viernes).
+    </p>
+    <div data-reveal class="mt-9 flex flex-wrap justify-center gap-3">
+      <a href="#carta" class:list={[btn, 'bg-durazno text-azul-deep hover:bg-crema']}>
+        <Icon name="bag" class="size-[18px]" />Arma tu pedido
+      </a>
+      <a href={wa} target="_blank" rel="noopener" class:list={[btn, 'border border-crema/30 hover:border-crema hover:bg-crema hover:text-azul']}>
+        <svg class="size-[18px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={WHATSAPP_PATH} /></svg>Escribir por WhatsApp
+      </a>
+    </div>
+  </div>
+</section>
+
+<footer class="overflow-hidden pt-20 pb-32">
+  <div data-footer-word aria-hidden="true" class="flex justify-center px-5 text-azul select-none">
     <Wordmark class="w-[min(86vw,72rem)]" />
   </div>
-  <p data-reveal="fade" class="label mt-6 text-center text-azul/40">© {new Date().getFullYear()} {SITE.name} · {SITE.tagline}</p>
+  <div data-reveal="fade" class="label mx-auto mt-6 flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 text-azul/45 md:px-8">
+    <span>© {new Date().getFullYear()} {SITE.name} · {SITE.tagline}</span>
+    <a href={SITE.instagram} target="_blank" rel="noopener" class="hover:text-azul">Instagram ↗</a>
+  </div>
 </footer>
