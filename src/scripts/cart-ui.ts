@@ -173,7 +173,7 @@ export function initCart(reduced: boolean) {
   };
 
   $$('[data-cart-open]').forEach((b) => b.addEventListener('click', open));
-  $('[data-cart-close]').forEach((b) => b.addEventListener('click', close));
+  $$('[data-cart-close]').forEach((b) => b.addEventListener('click', close));
   backdrop.addEventListener('click', close);
   dialog.addEventListener('cancel', (e) => {
     e.preventDefault();
