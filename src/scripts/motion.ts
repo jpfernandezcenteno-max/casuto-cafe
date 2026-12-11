@@ -97,14 +97,60 @@ function splitTitles() {
   });
 }
 
-/* Entrada de tarjetas y pasos en lotes (eficiente con muchas tarjetas) */
+/* Entradas al hacer scroll: todo aparece a medida que se baja (en lotes, una sola vez) */
 function reveals() {
-  gsap.set('article[data-product], [data-step]', { y: 40, autoAlpha: 0 });
-  ScrollTrigger.batch('article[data-product], [data-step]', {
-    start: 'top 94%',
+  // Tarjetas: el marco sube, la foto se descubre desde abajo y luego texto y acciones
+  const cards = gsap.utils.toArray<HTMLElement>('article[data-product]');
+  gsap.set(cards, { y: 48, autoAlpha: 0 });
+  gsap.set('[data-card-media]', { clipPath: 'inset(100% 0% 0% 0%)' });
+  gsap.set('[data-card-media] > *', { scale: 1.25 });
+  gsap.set('[data-card-info], [data-card-actions]', { y: 14, autoAlpha: 0 });
+  ScrollTrigger.batch(cards, {
+    start: 'top 92%',
     once: true,
     onEnter: (batch) =>
-      gsap.to(batch, { y: 0, autoAlpha: 1, duration: 1, ease: 'expo.out', stagger: 0.07, clearProps: 'transform' }),
+      batch.forEach((card, i) => {
+        gsap
+          .timeline({ delay: i * 0.08, defaults: { ease: 'expo.out' } })
+          .to(card, { y: 0, autoAlpha: 1, duration: 1, clearProps: 'transform' })
+          .to(card.querySelector('[data-card-media]'), { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.1, ease: 'expo.inOut', clearProps: 'clipPath' }, 0.05)
+          .to(card.querySelector('[data-card-media] > *'), { scale: 1, duration: 1.6, clearProps: 'scale,transform' }, 0.05)
+          .to(card.querySelectorAll('[data-card-info], [data-card-actions]'), { y: 0, autoAlpha: 1, duration: 0.8, stagger: 0.08, clearProps: 'transform' }, 0.45);
+      }),
+  });
+
+  // Pasos de "Cómo pedir"
+  gsap.set('[data-step]', { y: 48, autoAlpha: 0 });
+  ScrollTrigger.batch('[data-step]', {
+    start: 'top 92%',
+    once: true,
+    onEnter: (batch) => gsap.to(batch, { y: 0, autoAlpha: 1, duration: 1.1, ease: 'expo.out', stagger: 0.12, clearProps: 'transform' }),
+  });
+
+  // Elementos sueltos marcados con data-reveal="up|fade|line|band|spin"
+  const from: Record<string, gsap.TweenVars> = {
+    up: { y: 28, autoAlpha: 0, filter: 'blur(6px)' },
+    fade: { autoAlpha: 0 },
+    line: { scaleX: 0 },
+    band: { clipPath: 'inset(50% 0% 50% 0%)' },
+    spin: { rotate: -90, scale: 0.6, autoAlpha: 0 },
+  };
+  const to: Record<string, gsap.TweenVars> = {
+    up: { y: 0, autoAlpha: 1, filter: 'blur(0px)', duration: 1, clearProps: 'filter,transform' },
+    fade: { autoAlpha: 1, duration: 1.2, ease: 'power2.out' },
+    line: { scaleX: 1, duration: 1.4, ease: 'expo.inOut' },
+    band: { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.2, ease: 'expo.inOut', clearProps: 'clipPath' },
+    spin: { rotate: 0, scale: 1, autoAlpha: 1, duration: 1.4, ease: 'back.out(1.6)' },
+  };
+  const els = gsap.utils.toArray<HTMLElement>('[data-reveal]');
+  els.forEach((el) => gsap.set(el, from[el.dataset.reveal || 'up']));
+  ScrollTrigger.batch(els, {
+    start: 'top 92%',
+    once: true,
+    onEnter: (batch) =>
+      (batch as HTMLElement[]).forEach((el, i) =>
+        gsap.to(el, { ease: 'expo.out', delay: i * 0.08, ...to[el.dataset.reveal || 'up'] }),
+      ),
   });
 
   gsap.from('[data-footer-word]', {

@@ -4,23 +4,28 @@
 // Se carga con import() dinámico para no bloquear la primera pintura.
 import {
   CanvasTexture,
-  CircleGeometry,
   DirectionalLight,
   DoubleSide,
   Group,
   LatheGeometry,
   Mesh,
   MeshBasicMaterial,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   NeutralToneMapping,
   PerspectiveCamera,
   PlaneGeometry,
   PMREMGenerator,
+  Quaternion,
   RepeatWrapping,
+  RingGeometry,
+  SphereGeometry,
   Scene,
   SRGBColorSpace,
   TorusGeometry,
+  Euler,
   Vector2,
+  Vector3,
   WebGLRenderer,
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -36,7 +41,7 @@ const Y0 = -1.75;
 const Y_TOP = Y0 + H;
 const R_BOT = 0.76;
 const R_TOP = 1.1;
-const Y_COFFEE = Y_TOP - 0.16;
+const Y_COFFEE = Y_TOP - 0.3; // más abajo: el líquido se nivela y oscila sin tocar el borde
 const SLEEVE_FROM = Y0 + H * 0.29;
 const SLEEVE_TO = Y0 + H * 0.71;
 const SEG = 128;
@@ -203,12 +208,12 @@ async function coffeeTexture() {
 
   // Logotipo en espuma: bordes suaves con sombra del mismo color
   const { img, ratio } = await loadWordmark('#efdcc0');
-  const lw = S * 0.66;
+  const lw = S * 0.6;
   const lh = lw / ratio;
   g.shadowColor = 'rgba(239,220,192,0.9)';
   g.shadowBlur = 14;
   g.globalAlpha = 0.92;
-  g.drawImage(img, m - lw / 2, m - lh / 2 - S * 0.04, lw, lh);
+  g.drawImage(img, m - lw / 2, m - lh / 2 - S * 0.09, lw, lh);
   g.shadowBlur = 0;
   g.globalAlpha = 1;
   speckle(g, S, S, 2500, ['rgba(255,240,220,0.18)', 'rgba(80,45,20,0.15)'], [1, 3]);
@@ -235,6 +240,26 @@ function bumpTexture() {
   g.fillRect(0, 0, 512, 512);
   speckle(g, 512, 512, 12000, ['rgba(255,255,255,0.25)', 'rgba(0,0,0,0.25)'], [1, 2]);
   return c;
+}
+
+/** Grano de café: elipsoide con cara plana y surco en S */
+function beanGeometry() {
+  const geo = new SphereGeometry(1, 40, 28);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i) * 0.62;
+    let y = p.getY(i) * 0.48;
+    const z = p.getZ(i) * 0.85;
+    if (y > 0) y *= 0.62; // cara plana
+    const c = 0.1 * Math.sin(z * 2.4); // el surco serpentea
+    const along = Math.max(0, 1 - (z / 0.85) ** 2);
+    const crease = 0.3 * Math.exp(-((x - c) ** 2) / 0.008) * Math.min(1, Math.max(0, y / 0.12)) * along;
+    y -= crease;
+    x += (x - c) * crease * 0.6;
+    p.setXYZ(i, x, y, z);
+  }
+  geo.computeVertexNormals();
+  return geo;
 }
 
 /* ---------- Escena ---------- */
@@ -315,12 +340,48 @@ export async function initCup(reduced: boolean) {
   rim.position.y = Y_TOP;
   spin.add(rim);
 
-  // Café con el logo en espuma
-  const rCoffee = radiusAt(Y_COFFEE) - 0.012;
-  const coffee = new Mesh(new CircleGeometry(rCoffee, SEG), new MeshStandardMaterial({ map: tex(await coffeeTexture()), roughness: 0.38 }));
-  coffee.rotation.x = -Math.PI / 2;
-  coffee.position.y = Y_COFFEE;
-  spin.add(coffee);
+  // Café líquido: se mantiene nivelado (el vaso se inclina, el líquido no),
+  // se mece con retraso y tiene un oleaje suave. El logo en espuma gira con desfase.
+  const coffeeGeo = new RingGeometry(0.0001, 1, 96, 20);
+  const cPos = coffeeGeo.attributes.position;
+  const polar = Array.from({ length: cPos.count }, (_, i) => {
+    const x = cPos.getX(i);
+    const y = cPos.getY(i);
+    return { a: Math.atan2(y, x), r: Math.hypot(x, y) };
+  });
+  const coffee = new Mesh(
+    coffeeGeo,
+    new MeshPhysicalMaterial({ map: tex(await coffeeTexture()), roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.07 }),
+  );
+  root.add(coffee);
+  const R0 = radiusAt(Y_COFFEE) - 0.014;
+  const SLOPE = (R_TOP - R_BOT) / H;
+  const q = { coffee: new Quaternion(), rel: new Quaternion(), inv: new Quaternion(), flat: new Quaternion().setFromEuler(new Euler(-Math.PI / 2, 0, 0)) };
+  const qYaw = new Quaternion();
+  const qLevel = new Quaternion();
+  const UP = new Vector3(0, 1, 0);
+  const tmp = new Vector3();
+  const slosh = { x: 0, z: 0, vx: 0, vz: 0, yaw: 0 };
+
+  // Granos de café flotando alrededor (x = fracción del ancho visible a esa profundidad)
+  const beanGeo = beanGeometry();
+  const beanMat = new MeshPhysicalMaterial({ color: 0x4a2713, roughness: 0.45, clearcoat: 0.4, clearcoatRoughness: 0.35 });
+  const beans = (
+    [
+      [-0.8, 1.2, 0.6, 1],
+      [0.8, 1.45, -0.9, 0.85],
+      [0.84, -0.35, 1.3, 1.15],
+      [-0.84, -0.95, -0.5, 0.9],
+      [-0.66, 0.15, 1.9, 1.25],
+      [0.5, -1.7, 0.5, 0.8],
+      [-0.15, 1.5, -1.6, 0.75],
+    ] as const
+  ).map(([fx, y, z, k], i) => {
+    const m = new Mesh(beanGeo, beanMat);
+    m.rotation.set(rand(0, TAU), rand(0, TAU), rand(0, TAU));
+    root.add(m);
+    return { m, fx, y, z, k: k * 0.17, ph: i * 1.7, spd: rand(0.25, 0.5) * (i % 2 ? 1 : -1), pop: reduced ? 1 : 0 };
+  });
 
   // Faja kraft (un poco despegada del vaso) con cantos de cartón
   const kraft = new MeshStandardMaterial({ map: tex(await sleeveTexture()), roughness: 0.9, bumpMap: bump, bumpScale: 0.6 });
@@ -438,6 +499,48 @@ export async function initCup(reduced: boolean) {
     shadow.scale.setScalar(1 - lift * 0.12);
     shadowMat.opacity = Math.max(0, 0.85 - lift * 0.25 - s.scroll);
     spin.rotation.y = s.spin + s.introSpin + s.scroll * 0.7;
+
+    // Líquido: el ángulo del vaso se persigue con un resorte poco amortiguado (chapoteo)
+    const k = 38;
+    slosh.vx += (tilt.rotation.x - slosh.x) * k * dt;
+    slosh.vz += (tilt.rotation.z - slosh.z) * k * dt;
+    slosh.vx *= Math.exp(-dt * 2.2);
+    slosh.vz *= Math.exp(-dt * 2.2);
+    slosh.x += slosh.vx * dt;
+    slosh.z += slosh.vz * dt;
+    slosh.yaw += (spin.rotation.y - slosh.yaw) * ease(1.6); // el líquido gira con retraso
+    qLevel.setFromEuler(new Euler(tilt.rotation.x - slosh.x, 0, tilt.rotation.z - slosh.z));
+    qYaw.setFromAxisAngle(UP, slosh.yaw);
+    q.coffee.copy(qLevel).multiply(qYaw).multiply(q.flat);
+    coffee.quaternion.copy(q.coffee);
+    coffee.position.set(0, Y_COFFEE, 0).applyQuaternion(tilt.quaternion);
+    // Ajusta cada vértice a la pared cónica y suma el oleaje
+    q.rel.copy(q.inv.copy(tilt.quaternion).invert()).multiply(q.coffee);
+    const w = reduced ? 0 : 1;
+    for (let i = 0; i < cPos.count; i++) {
+      const { a, r } = polar[i];
+      const dx = Math.cos(a);
+      const dy = Math.sin(a);
+      tmp.set(dx, dy, 0).applyQuaternion(q.rel);
+      const b = Math.hypot(tmp.x, tmp.z);
+      const sr = (r * R0) / (b - r * SLOPE * tmp.y);
+      const px = dx * sr;
+      const py = dy * sr;
+      const wave = w * (0.008 * Math.sin(sr * 9 - s.t * 2.4) * sr + 0.005 * Math.sin(px * 4 + s.t * 1.7) * Math.sin(py * 3.4 - s.t * 1.3));
+      cPos.setXYZ(i, px, py, wave);
+    }
+    cPos.needsUpdate = true;
+    coffeeGeo.computeVertexNormals();
+
+    // Granos: flotan a su ritmo, giran lento y siguen un poco al cursor
+    const halfH = Math.tan((camera.fov * Math.PI) / 360);
+    for (const bn of beans) {
+      const halfW = halfH * (camera.position.z - bn.z) * camera.aspect;
+      bn.m.position.set(bn.fx * halfW + s.look * bn.z * 0.06, bn.y + w * Math.sin(s.t * 0.9 + bn.ph) * 0.09, bn.z);
+      bn.m.rotation.x += bn.spd * dt * w;
+      bn.m.rotation.y += bn.spd * 0.6 * dt * w;
+      bn.m.scale.setScalar(bn.k * bn.pop);
+    }
     renderer.render(scene, camera);
   };
 
@@ -453,5 +556,6 @@ export async function initCup(reduced: boolean) {
   gsap.to(canvas, { opacity: 1, duration: reduced ? 0 : 0.9, ease: 'power2.out' });
   if (!reduced) {
     gsap.fromTo(s, { introY: 0.35, introSpin: -0.7 }, { introY: 0, introSpin: 0, duration: 1.8, ease: 'expo.out' });
+    gsap.to(beans, { pop: 1, duration: 1.1, ease: 'back.out(2)', stagger: 0.09, delay: 0.5 });
   }
 }

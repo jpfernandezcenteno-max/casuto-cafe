@@ -30,7 +30,7 @@ const cutout = !!p.img && !p.img.startsWith('https://images.unsplash.com');
     {p.size && <span>{p.size}</span>}
   </div>
 
-  <div class:list={['relative w-full self-start overflow-hidden sm:mx-auto sm:my-5 sm:w-[78%]', !cutout && 'rounded-xl sm:rounded-2xl']}>
+  <div data-card-media class:list={['relative w-full self-start overflow-hidden sm:mx-auto sm:my-5 sm:w-[78%]', !cutout && 'rounded-xl sm:rounded-2xl']}>
     {
       p.img ? (
         <img
@@ -63,7 +63,7 @@ const cutout = !!p.img && !p.img.startsWith('https://images.unsplash.com');
     }
   </div>
 
-  <div class="min-w-0 self-center sm:self-auto">
+  <div data-card-info class="min-w-0 self-center sm:self-auto">
     <div class="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
       <h3 class="font-display text-[17px] leading-tight font-bold tracking-tight sm:text-lg">{p.name}</h3>
       <span data-price-label class="label shrink-0 text-[13px] text-azul">{money(p.price)}</span>
@@ -71,7 +71,7 @@ const cutout = !!p.img && !p.img.startsWith('https://images.unsplash.com');
     <p class="mt-1 line-clamp-2 text-[14px] leading-snug text-azul/60">{p.desc}</p>
   </div>
 
-  <div class="col-span-2 sm:mt-auto">
+  <div data-card-actions class="col-span-2 sm:mt-auto">
     {
       p.groups?.map((g) =>
         g.choices.length > 3 ? (
