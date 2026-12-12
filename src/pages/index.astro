@@ -44,5 +44,10 @@ import Cart from '../components/Cart.astro';
   safe('opciones', () => initToggles(reduced));
   safe('local', initLocal);
   // Three.js va en un chunk aparte: no bloquea la primera pintura
-  import('../scripts/cup3d').then((m) => m.initCup(reduced)).catch((e) => console.error('[casuto] vaso 3D', e));
+  const cup = import('../scripts/cup3d').then((m) => m.initCup(reduced)).catch((e) => console.error('[casuto] vaso 3D', e));
+  // Lluvia de granos de bienvenida: cuando el vaso ya está listo y solo si se sigue viendo la portada
+  cup
+    .then(() => import('../scripts/beans'))
+    .then((m) => !reduced && scrollY < innerHeight / 2 && m.beanRain())
+    .catch((e) => console.error('[casuto] lluvia de granos', e));
 </script>

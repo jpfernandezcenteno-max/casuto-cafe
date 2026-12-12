@@ -19,7 +19,6 @@ import {
   Quaternion,
   RepeatWrapping,
   RingGeometry,
-  SphereGeometry,
   Scene,
   SRGBColorSpace,
   TorusGeometry,
@@ -32,6 +31,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { LOGO_WORDMARK_VIEWBOX, logoWordmarkSvg } from './logo';
+import { beanGeometry } from './beans';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -240,26 +240,6 @@ function bumpTexture() {
   g.fillRect(0, 0, 512, 512);
   speckle(g, 512, 512, 12000, ['rgba(255,255,255,0.25)', 'rgba(0,0,0,0.25)'], [1, 2]);
   return c;
-}
-
-/** Grano de café: elipsoide con cara plana y surco en S */
-function beanGeometry() {
-  const geo = new SphereGeometry(1, 40, 28);
-  const p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    let x = p.getX(i) * 0.62;
-    let y = p.getY(i) * 0.48;
-    const z = p.getZ(i) * 0.85;
-    if (y > 0) y *= 0.62; // cara plana
-    const c = 0.1 * Math.sin(z * 2.4); // el surco serpentea
-    const along = Math.max(0, 1 - (z / 0.85) ** 2);
-    const crease = 0.3 * Math.exp(-((x - c) ** 2) / 0.008) * Math.min(1, Math.max(0, y / 0.12)) * along;
-    y -= crease;
-    x += (x - c) * crease * 0.6;
-    p.setXYZ(i, x, y, z);
-  }
-  geo.computeVertexNormals();
-  return geo;
 }
 
 /* ---------- Escena ---------- */
