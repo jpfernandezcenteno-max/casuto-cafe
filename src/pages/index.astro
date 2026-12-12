@@ -24,6 +24,12 @@ import Cart from '../components/Cart.astro';
   <Cart />
 </Layout>
 
+<!-- Aparte y sin librerías: los granos empiezan a caer sin esperar al resto -->
+<script>
+  import { startRain } from '../scripts/rain';
+  startRain();
+</script>
+
 <script>
   import { initCart } from '../scripts/cart-ui';
   import { initMotion } from '../scripts/motion';
@@ -39,6 +45,14 @@ import Cart from '../components/Cart.astro';
       console.error(`[casuto] ${name}`, e);
     }
   };
+  // Espera a que termine la lluvia (o sigue de inmediato si no hay).
+  // No se importa de rain.ts para que ese script siga yendo dentro del HTML, sin otra descarga
+  const afterRain = () =>
+    new Promise<void>((r) => {
+      const html = document.documentElement;
+      if (!html.classList.contains('lluvia') || html.dataset.lluvia === 'fin') r();
+      else addEventListener('casuto:lluvia-fin', () => r(), { once: true });
+    });
   const start = async () => {
     // Entre una y otra se cede el hilo: la página ya se puede tocar mientras termina de arrancar
     const breathe = () => new Promise<void>((r) => setTimeout(r));
@@ -48,14 +62,11 @@ import Cart from '../components/Cart.astro';
     safe('local', initLocal);
     await breathe();
     safe('animaciones', () => initMotion(reduced));
-    // Three.js va en un chunk aparte: mientras llega se ve la imagen del vaso
+    // Three.js va en un chunk aparte y después de la lluvia: mientras tanto se ve la imagen del vaso
+    await afterRain();
     import('../scripts/cup3d')
       .then((m) => m.initCup(reduced))
-      .catch((e) => console.error('[casuto] vaso 3D', e))
-      // Lluvia de granos de bienvenida: cuando el vaso ya está listo y solo si se sigue viendo la portada
-      .then(() => import('../scripts/beans'))
-      .then((m) => !reduced && scrollY < innerHeight / 2 && m.beanRain())
-      .catch((e) => console.error('[casuto] lluvia de granos', e));
+      .catch((e) => console.error('[casuto] vaso 3D', e));
   };
   start();
 </script>

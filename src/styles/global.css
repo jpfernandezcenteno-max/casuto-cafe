@@ -39,27 +39,17 @@
   }
 }
 
-/* Entrada del hero en CSS puro: arranca con la primera pintura, sin esperar al JavaScript.
-   Usa `translate` (no `transform`) para no cruzarse con GSAP. */
-@media (prefers-reduced-motion: no-preference) {
-  .intro-line {
-    animation: intro-line 0.9s var(--ease-out-expo) backwards;
-  }
-  .intro-rise {
-    animation: intro-rise 0.9s var(--ease-out-expo) backwards;
-  }
-  .intro-cup {
-    animation: intro-cup 1.2s var(--ease-out-expo) backwards;
-  }
+/* Entrada: primero llueven los granos (clase `lluvia`) y después el contenido aparece muy suave
+   (clase `entrar`, la pone rain.ts). Usa `translate` (no `transform`) para no cruzarse con GSAP.
+   Sin JavaScript o con movimiento reducido no hay clases: todo se ve desde el inicio. */
+.lluvia:not(.entrar) .intro {
+  opacity: 0;
 }
-@keyframes intro-line {
-  from { translate: 0 105%; }
+.lluvia.entrar .intro {
+  animation: intro 1.9s cubic-bezier(0.33, 0, 0.2, 1) var(--d, 0s) backwards;
 }
-@keyframes intro-rise {
-  from { translate: 0 16px; opacity: 0; }
-}
-@keyframes intro-cup {
-  from { translate: 0 -7%; opacity: 0; }
+@keyframes intro {
+  from { translate: 0 var(--y, 14px); opacity: 0; }
 }
 
 /* Títulos / big statements */
