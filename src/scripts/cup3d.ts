@@ -17,6 +17,7 @@ import {
   PlaneGeometry,
   PMREMGenerator,
   Quaternion,
+  Raycaster,
   RepeatWrapping,
   RingGeometry,
   SphereGeometry,
@@ -32,6 +33,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { LOGO_WORDMARK_VIEWBOX, logoWordmarkSvg } from './logo';
+import { coffeeMaterial, createRipples } from './coffee';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -179,48 +181,18 @@ async function sleeveTexture() {
   return c;
 }
 
-/** Superficie del café: crema con el logotipo dibujado en espuma */
-async function coffeeTexture() {
+/** Logotipo en espuma, con bordes suaves: solo se usa la transparencia (ver coffee.ts) */
+async function foamTexture() {
   const S = 1024;
   const [c, g] = canvas2d(S, S);
   const m = S / 2;
-  const base = g.createRadialGradient(m, m, 0, m, m, m);
-  base.addColorStop(0, '#9c6a42');
-  base.addColorStop(0.7, '#8a5a36');
-  base.addColorStop(0.9, '#6f4628');
-  base.addColorStop(1, '#4e2b15');
-  g.fillStyle = base;
-  g.fillRect(0, 0, S, S);
-
-  // Vetas de crema
-  for (let i = 0; i < 220; i++) {
-    const a = rand(0, TAU);
-    const d = rand(0, m * 0.9);
-    g.fillStyle = `rgba(${Math.random() > 0.5 ? '196,140,88' : '110,62,30'},${rand(0.05, 0.14)})`;
-    g.beginPath();
-    g.ellipse(m + Math.cos(a) * d, m + Math.sin(a) * d, rand(10, 46), rand(4, 14), a + Math.PI / 2, 0, TAU);
-    g.fill();
-  }
-  // Anillo de espuma junto al borde
-  g.strokeStyle = 'rgba(214,170,120,0.35)';
-  g.lineWidth = 26;
-  g.filter = 'blur(10px)';
-  g.beginPath();
-  g.arc(m, m, m * 0.86, 0, TAU);
-  g.stroke();
-  g.filter = 'none';
-
-  // Logotipo en espuma: bordes suaves con sombra del mismo color
-  const { img, ratio } = await loadWordmark('#efdcc0');
+  const { img, ratio } = await loadWordmark('#ffffff');
   const lw = S * 0.6;
   const lh = lw / ratio;
-  g.shadowColor = 'rgba(239,220,192,0.9)';
+  g.shadowColor = 'rgba(255,255,255,0.9)';
   g.shadowBlur = 14;
-  g.globalAlpha = 0.92;
+  g.globalAlpha = 0.95;
   g.drawImage(img, m - lw / 2, m - lh / 2 - S * 0.09, lw, lh);
-  g.shadowBlur = 0;
-  g.globalAlpha = 1;
-  speckle(g, S, S, 2500, ['rgba(255,240,220,0.18)', 'rgba(80,45,20,0.15)'], [1, 3]);
   return c;
 }
 
@@ -355,10 +327,10 @@ export async function initCup(reduced: boolean) {
     const y = cPos.getY(i);
     return { a: Math.atan2(y, x), r: Math.hypot(x, y) };
   });
-  const coffee = new Mesh(
-    coffeeGeo,
-    new MeshPhysicalMaterial({ map: tex(await coffeeTexture()), roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.07 }),
-  );
+  const ripples = createRipples();
+  const liquid = coffeeMaterial(tex(await foamTexture(), false), ripples.texture, scene.environment);
+  const coffee = new Mesh(coffeeGeo, liquid.material);
+  coffee.frustumCulled = false;
   root.add(coffee);
   const R0 = radiusAt(Y_COFFEE) - 0.014;
   const SLOPE = (R_TOP - R_BOT) / H;
@@ -367,6 +339,11 @@ export async function initCup(reduced: boolean) {
   const qLevel = new Quaternion();
   const UP = new Vector3(0, 1, 0);
   const tmp = new Vector3();
+  // Gotas que caen de vez en cuando y abren anillos en la superficie
+  const drop = new Mesh(new SphereGeometry(1, 20, 14), new MeshPhysicalMaterial({ color: 0x4a2412, roughness: 0.08, ior: 1.36 }));
+  drop.visible = false;
+  root.add(drop);
+  const fall = { wait: 1.2, vy: 0, size: 0, bounced: false };
   const slosh = { x: REST.x, z: REST.z, vx: 0, vz: 0, yaw: 0 };
 
   // Granos de café flotando alrededor (x = fracción del ancho visible a esa profundidad)
@@ -467,6 +444,21 @@ export async function initCup(reduced: boolean) {
     s.vel = d * 60;
   });
   const release = () => (s.dragging = false);
+
+  // Pasar el cursor (o tocar) sobre el café lo agita
+  const ray = new Raycaster();
+  const touch = new Vector2();
+  let lastPoke = 0;
+  const stir = (e: PointerEvent) => {
+    if (reduced || e.timeStamp - lastPoke < 40) return;
+    lastPoke = e.timeStamp;
+    const r = canvas.getBoundingClientRect();
+    ray.setFromCamera(touch.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), camera);
+    const uv = ray.intersectObject(coffee)[0]?.uv;
+    if (uv) ripples.poke(uv.x * 2 - 1, uv.y * 2 - 1, e.type === 'pointerdown' ? 0.05 : 0.014, 0.14);
+  };
+  canvas.addEventListener('pointermove', stir);
+  canvas.addEventListener('pointerdown', stir);
   canvas.addEventListener('pointerup', release);
   canvas.addEventListener('pointercancel', release);
 
@@ -476,6 +468,36 @@ export async function initCup(reduced: boolean) {
     end: 'bottom top',
     onUpdate: (self) => (s.scrollTarget = self.progress),
   });
+
+  /** La gota cae, toca el café (anillos), salta una más chica y vuelve a caer */
+  const dripping = (dt: number) => {
+    if (!drop.visible) {
+      if ((fall.wait -= dt) > 0) return;
+      drop.visible = true;
+      fall.size = rand(0.05, 0.065);
+      fall.vy = -1.5;
+      fall.bounced = false;
+      const a = rand(0, TAU);
+      const d = Math.sqrt(Math.random()) * 0.5;
+      drop.position.set(coffee.position.x + Math.cos(a) * d, 3.4, Math.sin(a) * d);
+    }
+    fall.vy -= 9 * dt;
+    drop.position.y += fall.vy * dt;
+    const stretch = 1 + Math.min(0.7, Math.abs(fall.vy) * 0.12);
+    drop.scale.set(fall.size / Math.sqrt(stretch), fall.size * stretch, fall.size / Math.sqrt(stretch));
+    if (fall.vy > 0) return;
+    tmp.copy(drop.position).sub(coffee.position).applyQuaternion(q.inv.copy(coffee.quaternion).invert());
+    if (tmp.z > 0) return;
+    ripples.poke(tmp.x / R0, tmp.y / R0, fall.bounced ? 0.05 : 0.13, fall.bounced ? 0.09 : 0.12);
+    if (fall.bounced) {
+      drop.visible = false;
+      fall.wait = rand(2.2, 4);
+    } else {
+      fall.bounced = true;
+      fall.vy = 1.7;
+      fall.size *= 0.6;
+    }
+  };
 
   /* ---------- Bucle ---------- */
   const tick = (_time: number, deltaMs: number) => {
@@ -511,12 +533,16 @@ export async function initCup(reduced: boolean) {
     const k = 38;
     slosh.vx += (tilt.rotation.x - slosh.x) * k * dt;
     slosh.vz += (tilt.rotation.z - slosh.z) * k * dt;
-    slosh.vx *= Math.exp(-dt * 2.2);
-    slosh.vz *= Math.exp(-dt * 2.2);
+    slosh.vx *= Math.exp(-dt * 1.1);
+    slosh.vz *= Math.exp(-dt * 1.1);
     slosh.x += slosh.vx * dt;
     slosh.z += slosh.vz * dt;
     slosh.yaw += (spin.rotation.y - slosh.yaw) * ease(1.6); // el líquido gira con retraso
-    qLevel.setFromEuler(new Euler(tilt.rotation.x - slosh.x, 0, tilt.rotation.z - slosh.z));
+    // Además se mece solo, como recién servido
+    const rock = reduced ? 0 : 0.6 + 0.4 * Math.sin(s.t * 0.37);
+    const rx = rock * 0.03 * Math.sin(s.t * 2.3);
+    const rz = rock * 0.042 * Math.sin(s.t * 1.9);
+    qLevel.setFromEuler(new Euler(tilt.rotation.x - slosh.x + rx, 0, tilt.rotation.z - slosh.z + rz));
     qYaw.setFromAxisAngle(UP, slosh.yaw);
     q.coffee.copy(qLevel).multiply(qYaw).multiply(q.flat);
     coffee.quaternion.copy(q.coffee);
@@ -524,6 +550,13 @@ export async function initCup(reduced: boolean) {
     // Ajusta cada vértice a la pared cónica y suma el oleaje
     q.rel.copy(q.inv.copy(tilt.quaternion).invert()).multiply(q.coffee);
     const w = reduced ? 0 : 1;
+    if (!reduced) {
+      ripples.push((slosh.vz - rz) * dt * 0.02, (rx - slosh.vx) * dt * 0.02);
+      dripping(dt * s.live);
+      ripples.update(dt * s.live);
+      liquid.uniforms.uTime.value = s.t;
+    }
+    liquid.uniforms.uYaw.value = slosh.yaw;
     for (let i = 0; i < cPos.count; i++) {
       const { a, r } = polar[i];
       const dx = Math.cos(a);
@@ -533,11 +566,10 @@ export async function initCup(reduced: boolean) {
       const sr = (r * R0) / (b - r * SLOPE * tmp.y);
       const px = dx * sr;
       const py = dy * sr;
-      const wave = w * (0.008 * Math.sin(sr * 9 - s.t * 2.4) * sr + 0.005 * Math.sin(px * 4 + s.t * 1.7) * Math.sin(py * 3.4 - s.t * 1.3));
+      const wave = w * (0.008 * Math.sin(sr * 9 - s.t * 2.4) * sr + 0.005 * Math.sin(px * 4 + s.t * 1.7) * Math.sin(py * 3.4 - s.t * 1.3)) + w * ripples.heightAt(dx * r, dy * r);
       cPos.setXYZ(i, px, py, wave);
     }
     cPos.needsUpdate = true;
-    coffeeGeo.computeVertexNormals();
 
     // Granos: flotan a su ritmo, giran lento y siguen un poco al cursor
     const halfH = Math.tan((camera.fov * Math.PI) / 360);
