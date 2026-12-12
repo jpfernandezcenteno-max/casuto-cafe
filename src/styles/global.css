@@ -85,10 +85,10 @@
   &::-webkit-scrollbar { display: none; }
 }
 
-/* Patrón zigzag del brandbook (líneas onduladas) */
+/* Trama oficial Casuto: zigzag diagonal de esquinas redondeadas, la misma del fondo */
 @utility zigzag {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cpath d='M-30 150 L40 70 L110 150 L180 70 L250 150' fill='none' stroke='%23234a66' stroke-width='34' stroke-linejoin='round' stroke-linecap='round'/%3E%3Cpath d='M-30 260 L40 180 L110 260 L180 180 L250 260' fill='none' stroke='%23234a66' stroke-width='34' stroke-linejoin='round' stroke-linecap='round'/%3E%3Cpath d='M-30 40 L40 -40 L110 40 L180 -40 L250 40' fill='none' stroke='%23234a66' stroke-width='34' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E");
-  background-size: 220px 220px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='684' height='427' viewBox='0 0 684.48 426.88' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23234a66' stroke-width='22.1'%3E%3Cpath id='z' d='M331.9 -364.8Q320.9 -360.2 329.6 -352L368.2 -315.9Q377 -307.7 365.9 -303.2L224.9 -244.7Q213.9 -240.1 222.6 -232L261.3 -195.8Q270 -187.7 259 -183.1L118 -124.6Q107 -120.1 115.7 -111.9L154.3 -75.8Q163.1 -67.6 152 -63L11 -4.6Q0 0 8.7 8.2L47.4 44.3Q56.1 52.4 45.1 57L-95.9 115.5Q-107 120.1 -98.2 128.2L-59.6 164.3Q-50.8 172.5 -61.9 177.1L-202.9 235.5Q-213.9 240.1 -205.2 248.3L-166.5 284.4Q-157.8 292.6 -168.8 297.1L-309.8 355.6Q-320.9 360.2 -312.1 368.3L-273.5 404.5Q-264.7 412.6 -275.8 417.2L-416.8 475.7Q-427.8 480.2 -419.1 488.4L-380.4 524.5Q-371.7 532.7 -382.7 537.3'/%3E%3Cuse href='%23z' x='-192.5' y='-40'/%3E%3Cuse href='%23z' x='-128.3' y='-26.7'/%3E%3Cuse href='%23z' x='-64.2' y='-13.3'/%3E%3Cuse href='%23z' x='64.2' y='13.3'/%3E%3Cuse href='%23z' x='128.3' y='26.7'/%3E%3Cuse href='%23z' x='192.5' y='40'/%3E%3Cuse href='%23z' x='256.7' y='53.4'/%3E%3Cuse href='%23z' x='320.9' y='66.7'/%3E%3Cuse href='%23z' x='385' y='80'/%3E%3Cuse href='%23z' x='449.2' y='93.4'/%3E%3Cuse href='%23z' x='513.4' y='106.7'/%3E%3Cuse href='%23z' x='577.5' y='120.1'/%3E%3Cuse href='%23z' x='641.7' y='133.4'/%3E%3Cuse href='%23z' x='705.9' y='146.7'/%3E%3Cuse href='%23z' x='770' y='160.1'/%3E%3Cuse href='%23z' x='834.2' y='173.4'/%3E%3Cuse href='%23z' x='898.4' y='186.8'/%3E%3Cuse href='%23z' x='962.6' y='200.1'/%3E%3Cuse href='%23z' x='1026.7' y='213.4'/%3E%3Cuse href='%23z' x='1090.9' y='226.8'/%3E%3Cuse href='%23z' x='1155.1' y='240.1'/%3E%3Cuse href='%23z' x='1219.2' y='253.5'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 684px 427px;
 }
 
 dialog.drawer {
@@ -106,11 +106,11 @@ dialog.drawer::backdrop {
   background: transparent;
 }
 
-/* Fondo de la carta impresa: zigzag redondeado beige, muy tenue, sobre crema */
+/* Fondo de la carta: trama oficial en beige, muy tenue, sobre crema */
 @utility fondo-carta {
   background-color: var(--color-crema);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480' viewBox='0 0 480 480'%3E%3Cg fill='none' stroke='%23e8a87c' stroke-opacity='0.1' stroke-width='44' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M-80 150 L0 70 L80 150 L160 70 L240 150 L320 70 L400 150 L480 70 L560 150'/%3E%3Cpath d='M-80 390 L0 310 L80 390 L160 310 L240 390 L320 310 L400 390 L480 310 L560 390'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 480px 480px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='684' height='427' viewBox='0 0 684.48 426.88' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23e8a87c' stroke-opacity='0.1' stroke-width='22.1'%3E%3Cpath id='z' d='M331.9 -364.8Q320.9 -360.2 329.6 -352L368.2 -315.9Q377 -307.7 365.9 -303.2L224.9 -244.7Q213.9 -240.1 222.6 -232L261.3 -195.8Q270 -187.7 259 -183.1L118 -124.6Q107 -120.1 115.7 -111.9L154.3 -75.8Q163.1 -67.6 152 -63L11 -4.6Q0 0 8.7 8.2L47.4 44.3Q56.1 52.4 45.1 57L-95.9 115.5Q-107 120.1 -98.2 128.2L-59.6 164.3Q-50.8 172.5 -61.9 177.1L-202.9 235.5Q-213.9 240.1 -205.2 248.3L-166.5 284.4Q-157.8 292.6 -168.8 297.1L-309.8 355.6Q-320.9 360.2 -312.1 368.3L-273.5 404.5Q-264.7 412.6 -275.8 417.2L-416.8 475.7Q-427.8 480.2 -419.1 488.4L-380.4 524.5Q-371.7 532.7 -382.7 537.3'/%3E%3Cuse href='%23z' x='-192.5' y='-40'/%3E%3Cuse href='%23z' x='-128.3' y='-26.7'/%3E%3Cuse href='%23z' x='-64.2' y='-13.3'/%3E%3Cuse href='%23z' x='64.2' y='13.3'/%3E%3Cuse href='%23z' x='128.3' y='26.7'/%3E%3Cuse href='%23z' x='192.5' y='40'/%3E%3Cuse href='%23z' x='256.7' y='53.4'/%3E%3Cuse href='%23z' x='320.9' y='66.7'/%3E%3Cuse href='%23z' x='385' y='80'/%3E%3Cuse href='%23z' x='449.2' y='93.4'/%3E%3Cuse href='%23z' x='513.4' y='106.7'/%3E%3Cuse href='%23z' x='577.5' y='120.1'/%3E%3Cuse href='%23z' x='641.7' y='133.4'/%3E%3Cuse href='%23z' x='705.9' y='146.7'/%3E%3Cuse href='%23z' x='770' y='160.1'/%3E%3Cuse href='%23z' x='834.2' y='173.4'/%3E%3Cuse href='%23z' x='898.4' y='186.8'/%3E%3Cuse href='%23z' x='962.6' y='200.1'/%3E%3Cuse href='%23z' x='1026.7' y='213.4'/%3E%3Cuse href='%23z' x='1090.9' y='226.8'/%3E%3Cuse href='%23z' x='1155.1' y='240.1'/%3E%3Cuse href='%23z' x='1219.2' y='253.5'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 684px 427px;
 }
 
 /* Interruptor de opciones. El CSS coloca el botón (--l y --r: fracción libre a cada lado);
