@@ -1,5 +1,5 @@
 // El café del vaso 3D: ondas simuladas (ecuación de onda en una grilla) que mueven la malla
-// y los reflejos, y un material que dibuja la crema arremolinándose y el logo de espuma flotando.
+// y los reflejos, y un material que dibuja la crema arremolinándose.
 import { Color, DataTexture, DataUtils, HalfFloatType, LinearFilter, MeshPhysicalMaterial, RGBAFormat, type Texture } from 'three';
 
 const N = 72; // celdas por lado
@@ -76,8 +76,8 @@ export function createRipples() {
   };
 }
 
-/** Café brillante: `logo` es el logotipo en blanco sobre transparente (se usa solo su alfa) */
-export function coffeeMaterial(logo: Texture, waves: Texture, env: Texture) {
+/** Café brillante */
+export function coffeeMaterial(waves: Texture, env: Texture) {
   const uniforms = {
     uWaves: { value: waves },
     uTime: { value: 0 },
@@ -85,9 +85,9 @@ export function coffeeMaterial(logo: Texture, waves: Texture, env: Texture) {
     uDark: { value: new Color('#2e1408') },
     uMid: { value: new Color('#5c3218') },
     uCrema: { value: new Color('#a9794d') },
-    uFoam: { value: new Color('#f1dfc4') },
   };
-  const material = new MeshPhysicalMaterial({ map: logo, roughness: 0.07, ior: 1.33, envMap: env, envMapIntensity: 0.6 });
+  const material = new MeshPhysicalMaterial({ roughness: 0.07, ior: 1.33, envMap: env, envMapIntensity: 0.6 });
+  material.defines = { ...material.defines, USE_UV: '' }; // vUv sin necesidad de textura
   material.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
     s.fragmentShader = s.fragmentShader
@@ -97,7 +97,7 @@ export function coffeeMaterial(logo: Texture, waves: Texture, env: Texture) {
         uniform sampler2D uWaves;
         uniform mat3 normalMatrix;
         uniform float uTime, uYaw;
-        uniform vec3 uDark, uMid, uCrema, uFoam;
+        uniform vec3 uDark, uMid, uCrema;
         float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         float vnoise(vec2 p) {
           vec2 i = floor(p), f = fract(p);
@@ -113,7 +113,7 @@ export function coffeeMaterial(logo: Texture, waves: Texture, env: Texture) {
       .replace(
         '#include <map_fragment>',
         /* glsl */ `
-        vec2 cp = vMapUv * 2.0 - 1.0;
+        vec2 cp = vUv * 2.0 - 1.0;
         float cr = length(cp);
         vec2 slope = texture2D(uWaves, cp / ${(SPAN * 2).toFixed(1)} + 0.5).yz;
 
@@ -135,27 +135,22 @@ export function coffeeMaterial(logo: Texture, waves: Texture, env: Texture) {
                + 0.065 * vec2(-0.5, 0.85) * cos(dot(ph, vec2(-4.5, 8.0)) + uTime * 2.4)
                + 0.04 * vec2(0.8, -0.6) * cos(dot(ph, vec2(13.0, -9.0)) - uTime * 3.1);
 
-        // Logo de espuma: flota, así que ondula con la superficie
-        vec2 lp = cp + slope * 0.16 + 0.016 * vec2(sin(cp.y * 7.0 + uTime * 1.5), cos(cp.x * 6.0 - uTime * 1.2));
-        float foam = texture2D(map, lp * 0.5 + 0.5).a;
-        diffuseColor.rgb = mix(brew, uFoam, foam * 0.94);
+        diffuseColor.rgb = brew;
 
         // Reflejo de ventana: dos arcos de luz quietos que las ondas deforman y parten
         vec2 wp = mat2(cos(uYaw), sin(uYaw), -sin(uYaw), cos(uYaw)) * cp + slope * 0.75;
         float wr = length(wp), wa = atan(wp.y, wp.x);
         float glint = smoothstep(0.7, 0.75, wr) * smoothstep(0.87, 0.82, wr) * smoothstep(0.55, 0.4, abs(wa - 2.15))
                     + 0.6 * smoothstep(0.76, 0.79, wr) * smoothstep(0.86, 0.83, wr) * smoothstep(0.22, 0.14, abs(wa - 0.85));
-        glint *= 1.0 - 0.75 * foam;
         `,
       )
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vec3(1.0, 0.95, 0.88) * glint * 0.55;')
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, 0.5, foam);')
       .replace(
         '#include <normal_fragment_maps>',
         /* glsl */ `
         // Los reflejos siguen a las ondas
         vec3 swell = normalMatrix * vec3(-slope, 0.0);
-        normal = normalize(normal + swell * mix(1.5, 0.8, foam));
+        normal = normalize(normal + swell * 1.5);
         `,
       );
   };

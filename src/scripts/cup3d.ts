@@ -1,5 +1,5 @@
 // Vaso de papel Casuto en 3D (Three.js): vaso blanco, faja kraft con el logotipo
-// impreso y el logo dibujado en la espuma. Busca verse como foto de producto,
+// impreso y café líquido (coffee.ts). Busca verse como foto de producto,
 // no como objeto 3D: materiales mate, luz de estudio neutra y movimiento contenido.
 // Se carga con import() dinámico para no bloquear la primera pintura.
 import {
@@ -181,21 +181,6 @@ async function sleeveTexture() {
   return c;
 }
 
-/** Logotipo en espuma, con bordes suaves: solo se usa la transparencia (ver coffee.ts) */
-async function foamTexture() {
-  const S = 1024;
-  const [c, g] = canvas2d(S, S);
-  const m = S / 2;
-  const { img, ratio } = await loadWordmark('#ffffff');
-  const lw = S * 0.6;
-  const lh = lw / ratio;
-  g.shadowColor = 'rgba(255,255,255,0.9)';
-  g.shadowBlur = 14;
-  g.globalAlpha = 0.95;
-  g.drawImage(img, m - lw / 2, m - lh / 2 - S * 0.09, lw, lh);
-  return c;
-}
-
 /** Sombra de contacto (degradado radial) */
 function shadowTexture() {
   const [c, g] = canvas2d(256, 256);
@@ -319,7 +304,7 @@ export async function initCup(reduced: boolean) {
   spin.add(rim);
 
   // Café líquido: se mantiene nivelado (el vaso se inclina, el líquido no),
-  // se mece con retraso y tiene un oleaje suave. El logo en espuma gira con desfase.
+  // se mece con retraso y tiene un oleaje suave.
   const coffeeGeo = new RingGeometry(0.0001, 1, 96, 20);
   const cPos = coffeeGeo.attributes.position;
   const polar = Array.from({ length: cPos.count }, (_, i) => {
@@ -328,11 +313,11 @@ export async function initCup(reduced: boolean) {
     return { a: Math.atan2(y, x), r: Math.hypot(x, y) };
   });
   const ripples = createRipples();
-  const liquid = coffeeMaterial(tex(await foamTexture(), false), ripples.texture, scene.environment);
+  const liquid = coffeeMaterial(ripples.texture, scene.environment);
   const coffee = new Mesh(coffeeGeo, liquid.material);
   coffee.frustumCulled = false;
   root.add(coffee);
-  const R0 = radiusAt(Y_COFFEE) - 0.014;
+  const R0 = radiusAt(Y_COFFEE) - 0.018;
   const SLOPE = (R_TOP - R_BOT) / H;
   const q = { coffee: new Quaternion(), rel: new Quaternion(), inv: new Quaternion(), flat: new Quaternion().setFromEuler(new Euler(-Math.PI / 2, 0, 0)) };
   const qYaw = new Quaternion();
@@ -567,7 +552,9 @@ export async function initCup(reduced: boolean) {
       const px = dx * sr;
       const py = dy * sr;
       const wave = w * (0.008 * Math.sin(sr * 9 - s.t * 2.4) * sr + 0.005 * Math.sin(px * 4 + s.t * 1.7) * Math.sin(py * 3.4 - s.t * 1.3)) + w * ripples.heightAt(dx * r, dy * r);
-      cPos.setXYZ(i, px, py, wave);
+      // Donde la onda baja, el vaso es más angosto: el borde se recoge para no asomar por la pared
+      const fit = 1 + Math.min(0, wave) * SLOPE * 1.5;
+      cPos.setXYZ(i, px * fit, py * fit, wave);
     }
     cPos.needsUpdate = true;
 
