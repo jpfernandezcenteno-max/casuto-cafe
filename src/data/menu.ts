@@ -2,8 +2,11 @@
 // Fotos: las que faltan muestran el monograma. Para usar fotos propias, ponlas en /public/img
 // (ideal PNG/WebP recortado, fondo transparente) y usa img: '/img/archivo.webp'.
 
-export type Choice = { id: string; label: string; delta?: number; img?: string };
-export type OptionGroup = { id: string; label: string; choices: Choice[] };
+import type { IconName } from '../scripts/icons';
+
+// note: texto para el pedido si la etiqueta sola no se entiende ("Normal" → "Leche normal")
+export type Choice = { id: string; label: string; note?: string; delta?: number; img?: string };
+export type OptionGroup = { id: string; label: string; icon?: IconName; choices: Choice[] };
 export type Product = {
   id: string;
   name: string;
@@ -23,11 +26,31 @@ const FAV = '★ Favorito'; // "Los favoritos de casa"
 const temp = (coldImg?: string): OptionGroup => ({
   id: 'temp',
   label: 'Temperatura',
+  icon: 'temp',
   choices: [
     { id: 'caliente', label: 'Caliente' },
     { id: 'frio', label: 'Helado', img: coldImg },
   ],
 });
+/** Tipo de leche. Para cobrar la deslactosada, agrega delta: 1 (o el monto que sea) */
+const LECHE: OptionGroup = {
+  id: 'leche',
+  label: 'Leche',
+  icon: 'milk',
+  choices: [
+    { id: 'normal', label: 'Normal', note: 'Leche normal' },
+    { id: 'deslactosada', label: 'Deslactosada', note: 'Leche deslactosada' },
+  ],
+};
+const ENDULZANTE: OptionGroup = {
+  id: 'endulzante',
+  label: 'Endulzante',
+  icon: 'sugar',
+  choices: [
+    { id: 'azucar', label: 'Azúcar' },
+    { id: 'stevia', label: 'Stevia' },
+  ],
+};
 const group = (id: string, label: string, ...labels: string[]): OptionGroup => ({
   id,
   label,
@@ -44,14 +67,15 @@ export const MENU: Category[] = [
     title: 'Cafecito',
     kicker: 'Disfrútalo caliente o helado',
     items: [
-      { id: 'cafe-pasado', name: 'Café pasado', desc: 'Café en molienda gruesa, pasado el mismo día.', price: 6, size: '8 oz', img: u('1495474472287-4d71bcdd2085') },
-      { id: 'americano', name: 'Americano', desc: 'Doble espresso y agua.', price: 8, size: '8 oz', img: u('1495474472287-4d71bcdd2085'), groups: [temp(u('1517701604599-bb29b565090c'))] },
-      { id: 'latte', name: 'Latte', desc: 'Doble espresso y leche.', price: 10, size: '12 oz', img: u('1541167760496-1628856ab772'), groups: [temp(u('1461023058943-07fcbe16d735'))] },
-      { id: 'cappuccino', name: 'Cappuccino', desc: 'Doble espresso, leche espumada.', price: 10, size: '12 oz', img: u('1572442388796-11668a67e53d'), groups: [temp(u('1461023058943-07fcbe16d735'))] },
-      { id: 'mocca', name: 'Mocca', desc: 'Doble espresso, leche, sirope de chocolate.', price: 10, size: '12 oz', img: u('1511920170033-f8396924c348'), groups: [temp(u('1485808191679-5f86510681a2'))] },
-      { id: 'caramel', name: 'Caramel', desc: 'Doble espresso, leche, sirope de caramelo, toque de vainilla.', price: 12, size: '12 oz', img: u('1485808191679-5f86510681a2'), groups: [temp()] },
-      { id: 'spanish-latte', name: 'Spanish Latte', desc: 'Doble espresso, leche, leche condensada, toque de canela y vainilla.', price: 12, size: '12 oz', img: u('1534778101976-62847782c213'), groups: [temp()] },
-      { id: 'queso-helado-latte', name: 'Queso Helado Latte', desc: 'Doble espresso, leche, queso helado, toque de canela.', price: 12, size: '12 oz', tag: FAV, img: u('1559496417-e7f25cb247f3') },
+      { id: 'cafe-pasado', name: 'Café pasado', desc: 'Café en molienda gruesa, pasado el mismo día.', price: 6, size: '8 oz', img: u('1495474472287-4d71bcdd2085'), groups: [ENDULZANTE] },
+      { id: 'americano', name: 'Americano', desc: 'Doble espresso y agua.', price: 8, size: '8 oz', img: u('1495474472287-4d71bcdd2085'), groups: [temp(u('1517701604599-bb29b565090c')), ENDULZANTE] },
+      { id: 'latte', name: 'Latte', desc: 'Doble espresso y leche.', price: 10, size: '12 oz', img: u('1541167760496-1628856ab772'), groups: [temp(u('1461023058943-07fcbe16d735')), LECHE, ENDULZANTE] },
+      { id: 'cappuccino', name: 'Cappuccino', desc: 'Doble espresso, leche espumada.', price: 10, size: '12 oz', img: u('1572442388796-11668a67e53d'), groups: [temp(u('1461023058943-07fcbe16d735')), LECHE, ENDULZANTE] },
+      { id: 'mocca', name: 'Mocca', desc: 'Doble espresso, leche, sirope de chocolate.', price: 10, size: '12 oz', img: u('1511920170033-f8396924c348'), groups: [temp(u('1485808191679-5f86510681a2')), LECHE, ENDULZANTE] },
+      { id: 'caramel', name: 'Caramel', desc: 'Doble espresso, leche, sirope de caramelo, toque de vainilla.', price: 12, size: '12 oz', img: u('1485808191679-5f86510681a2'), groups: [temp(), LECHE, ENDULZANTE] },
+      // Sin opción de leche: la leche condensada y el queso helado llevan lactosa igual
+      { id: 'spanish-latte', name: 'Spanish Latte', desc: 'Doble espresso, leche, leche condensada, toque de canela y vainilla.', price: 12, size: '12 oz', img: u('1534778101976-62847782c213'), groups: [temp(), ENDULZANTE] },
+      { id: 'queso-helado-latte', name: 'Queso Helado Latte', desc: 'Doble espresso, leche, queso helado, toque de canela.', price: 12, size: '12 oz', tag: FAV, img: u('1559496417-e7f25cb247f3'), groups: [ENDULZANTE] },
       { id: 'affogato', name: 'Affogato', desc: 'Doble espresso sobre helado de vainilla artesanal.', price: 10 },
     ],
   },

@@ -113,7 +113,8 @@ export function initCart(reduced: boolean) {
         }
         <div class="min-w-0 flex-1">
           <p class="truncate font-semibold tracking-tight">${esc(l.name)}</p>
-          <p class="font-display tabular-nums text-[11px] uppercase text-azul/55">${l.variant ? `${esc(l.variant)} · ` : ''}${money(l.price)}</p>
+          ${l.variant ? `<p class="text-[13px] leading-snug text-azul/65">${esc(l.variant)}</p>` : ''}
+          <p class="mt-0.5 font-display text-xs tabular-nums text-azul/65">${money(l.price)}</p>
         </div>
         <div class="flex items-center rounded-full border border-linea bg-crema overflow-hidden">
           <button type="button" data-qty="-1" class="grid size-9 place-items-center transition-colors hover:bg-niebla ${l.qty === 1 ? 'text-azul/60 hover:text-azul' : ''}" aria-label="${l.qty === 1 ? 'Quitar del pedido' : 'Quitar uno'}">${icon(l.qty === 1 ? 'trash' : 'minus', 'size-4')}</button>
