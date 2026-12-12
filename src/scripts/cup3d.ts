@@ -5,25 +5,21 @@
 import {
   CanvasTexture,
   DirectionalLight,
-  DoubleSide,
   Group,
-  LatheGeometry,
   Mesh,
   MeshBasicMaterial,
   MeshPhysicalMaterial,
-  MeshStandardMaterial,
   NeutralToneMapping,
+  PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
   PMREMGenerator,
   Quaternion,
   Raycaster,
-  RepeatWrapping,
   RingGeometry,
   SphereGeometry,
   Scene,
   SRGBColorSpace,
-  TorusGeometry,
   Euler,
   Vector2,
   Vector3,
@@ -32,37 +28,11 @@ import {
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { LOGO_WORDMARK_VIEWBOX, logoWordmarkSvg } from './logo';
+import { buildCup, H, R_BOT, R_TOP, radiusAt, studio, TAU, Y0, Y_COFFEE } from './cup-body';
 import { coffeeMaterial, createRipples } from './coffee';
 
 gsap.registerPlugin(ScrollTrigger);
 
-/* ---------- Medidas (proporción del vaso real de la foto) ---------- */
-const H = 3.45;
-const Y0 = -1.75;
-const Y_TOP = Y0 + H;
-const R_BOT = 0.76;
-const R_TOP = 1.1;
-const Y_COFFEE = Y_TOP - 0.3; // más abajo: el líquido se nivela y oscila sin tocar el borde
-const SLEEVE_FROM = Y0 + H * 0.29;
-const SLEEVE_TO = Y0 + H * 0.71;
-const SEG = 128;
-const TAU = Math.PI * 2;
-
-const radiusAt = (y: number) => R_BOT + (R_TOP - R_BOT) * ((y - Y0) / H);
-
-const profile = (scale: number, from: number, to: number, steps = 64) => {
-  const pts: Vector2[] = [];
-  for (let i = 0; i <= steps; i++) {
-    const y = from + (to - from) * (i / steps);
-    pts.push(new Vector2(radiusAt(y) * scale, y));
-  }
-  return pts;
-};
-// phiStart = -π deja u = 0.5 mirando a la cámara (+z): ahí va el logo
-const lathe = (pts: Vector2[]) => new LatheGeometry(pts, SEG, -Math.PI, TAU);
-
-/* ---------- Texturas dibujadas en canvas ---------- */
 const canvas2d = (w: number, h: number) => {
   const c = document.createElement('canvas');
   c.width = w;
@@ -75,112 +45,6 @@ const breathe = () => new Promise<void>((r) => setTimeout(r));
 /** Inclinación en reposo: la misma de la imagen que se ve antes del 3D */
 const REST = { x: 0.05 + Math.sin(0.6) * 0.035, z: -0.16 + Math.sin(0.6) * 0.05 };
 
-/** Ruido de grano fino (fibra de papel / cartón) */
-function speckle(g: CanvasRenderingContext2D, w: number, h: number, n: number, colors: string[], size: [number, number]) {
-  for (let i = 0; i < n; i++) {
-    g.fillStyle = colors[(Math.random() * colors.length) | 0];
-    g.fillRect(rand(0, w), rand(0, h), rand(size[0], size[1]), rand(size[0], size[1]));
-  }
-}
-
-async function loadWordmark(color: string) {
-  const img = new Image();
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(logoWordmarkSvg(color));
-  await img.decode();
-  const [, , w, h] = LOGO_WORDMARK_VIEWBOX.split(' ').map(Number);
-  return { img, ratio: w / h };
-}
-
-/** Papel blanco del vaso, con sombra de contacto horneada bajo/sobre la faja */
-function paperTexture() {
-  const W = 1024;
-  const Hh = 1024;
-  const [c, g] = canvas2d(W, Hh);
-  g.fillStyle = '#f4f1eb';
-  g.fillRect(0, 0, W, Hh);
-  speckle(g, W, Hh, 9000, ['rgba(120,100,80,0.05)', 'rgba(255,255,255,0.5)'], [1, 2.5]);
-
-  // y del canvas: 0 = borde superior del vaso
-  const yOf = (y: number) => ((Y_TOP - y) / H) * Hh;
-  const ao = (y: number, dir: 1 | -1, size: number, a: number) => {
-    const y0 = yOf(y);
-    const grd = g.createLinearGradient(0, y0, 0, y0 + dir * size);
-    grd.addColorStop(0, `rgba(70,50,35,${a})`);
-    grd.addColorStop(1, 'rgba(70,50,35,0)');
-    g.fillStyle = grd;
-    g.fillRect(0, Math.min(y0, y0 + dir * size), W, size);
-  };
-  ao(SLEEVE_TO, -1, 40, 0.16); // justo encima de la faja
-  ao(SLEEVE_FROM, 1, 46, 0.2); // justo debajo de la faja
-  ao(Y0, -1, 70, 0.12); // base
-  ao(Y_TOP, 1, 30, 0.08); // bajo el borde enrollado
-
-  // Costura vertical del vaso (queda atrás, u = 0)
-  g.fillStyle = 'rgba(110,95,80,0.12)';
-  g.fillRect(0, 0, 3, Hh);
-  g.fillRect(W - 3, 0, 3, Hh);
-  return c;
-}
-
-/** Faja de cartón kraft con el logotipo impreso */
-async function sleeveTexture() {
-  const W = 2048;
-  const Hh = 480;
-  const [c, g] = canvas2d(W, Hh);
-  g.fillStyle = '#b98b5d';
-  g.fillRect(0, 0, W, Hh);
-
-  // Manchas suaves de tono (el kraft nunca es parejo)
-  for (let i = 0; i < 60; i++) {
-    const x = rand(0, W);
-    const y = rand(0, Hh);
-    const r = rand(40, 160);
-    const grd = g.createRadialGradient(x, y, 0, x, y, r);
-    const light = Math.random() > 0.5;
-    grd.addColorStop(0, light ? 'rgba(214,170,120,0.08)' : 'rgba(140,95,55,0.07)');
-    grd.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = grd;
-    g.fillRect(x - r, y - r, r * 2, r * 2);
-  }
-  // Fibras: trazos cortos
-  g.lineWidth = 1;
-  for (let i = 0; i < 2600; i++) {
-    const x = rand(0, W);
-    const y = rand(0, Hh);
-    const a = rand(-0.5, 0.5);
-    const l = rand(4, 16);
-    g.strokeStyle = Math.random() > 0.5 ? 'rgba(232,196,150,0.22)' : 'rgba(110,72,40,0.2)';
-    g.beginPath();
-    g.moveTo(x, y);
-    g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
-    g.stroke();
-  }
-  speckle(g, W, Hh, 1600, ['rgba(70,45,25,0.35)', 'rgba(240,210,170,0.3)'], [1, 2.2]);
-
-  // Logotipo impreso en tinta casi negra
-  const { img, ratio } = await loadWordmark('#2a211b');
-  const lh = Hh * 0.46;
-  const lw = lh * ratio;
-  g.globalAlpha = 0.93;
-  g.drawImage(img, W / 2 - lw / 2, Hh / 2 - lh / 2, lw, lh);
-  g.globalAlpha = 1;
-  // La tinta absorbe parte de la fibra: imperfecciones de impresión encima
-  speckle(g, W, Hh, 1400, ['rgba(185,139,93,0.35)'], [1, 2]);
-
-  // Bordes ligeramente más oscuros (corte del cartón)
-  for (const [y, d] of [
-    [0, 1],
-    [Hh, -1],
-  ] as const) {
-    const grd = g.createLinearGradient(0, y, 0, y + d * 14);
-    grd.addColorStop(0, 'rgba(90,60,35,0.35)');
-    grd.addColorStop(1, 'rgba(90,60,35,0)');
-    g.fillStyle = grd;
-    g.fillRect(0, Math.min(y, y + d * 14), W, 14);
-  }
-  return c;
-}
-
 /** Sombra de contacto (degradado radial) */
 function shadowTexture() {
   const [c, g] = canvas2d(256, 256);
@@ -191,15 +55,6 @@ function shadowTexture() {
   grd.addColorStop(1, 'rgba(35,40,50,0)');
   g.fillStyle = grd;
   g.fillRect(0, 0, 256, 256);
-  return c;
-}
-
-/** Relieve fino para papel y cartón */
-function bumpTexture() {
-  const [c, g] = canvas2d(512, 512);
-  g.fillStyle = '#808080';
-  g.fillRect(0, 0, 512, 512);
-  speckle(g, 512, 512, 12000, ['rgba(255,255,255,0.25)', 'rgba(0,0,0,0.25)'], [1, 2]);
   return c;
 }
 
@@ -247,22 +102,29 @@ export async function initCup(reduced: boolean) {
 
   const scene = new Scene();
   const pmrem = new PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.55;
+  scene.environment = pmrem.fromScene(studio(), 0.02, 0.1, 50).texture;
+  scene.environmentIntensity = 0.92;
+  const roomEnv = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; // reflejos del café
   await breathe();
 
-  const camera = new PerspectiveCamera(18.5, 1, 0.1, 100);
+  const camera = new PerspectiveCamera(19.4, 1, 0.1, 100);
   camera.position.set(0, 5.4, 13.6);
   camera.lookAt(0, -0.3, 0);
 
-  // Luz de estudio: ventana suave a la izquierda, relleno frío a la derecha
-  const key = new DirectionalLight(0xfff4e8, 2.1);
-  key.position.set(-5, 6, 5);
-  const fill = new DirectionalLight(0xdfe8f2, 0.55);
-  fill.position.set(5, 1, 3);
-  const back = new DirectionalLight(0xffffff, 0.8);
-  back.position.set(2, 4, -5);
-  scene.add(key, fill, back);
+  // Luz directa: la misma ventana de la izquierda, con sombras suaves sobre el propio vaso
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  const key = new DirectionalLight(0xfff7ee, 2.3);
+  key.position.set(-5, 6.5, 4.5);
+  key.castShadow = true;
+  key.shadow.mapSize.setScalar(innerWidth < 768 ? 1024 : 2048);
+  Object.assign(key.shadow.camera, { left: -2.6, right: 2.6, top: 2.6, bottom: -2.6, near: 2, far: 16 });
+  key.shadow.bias = -0.0006;
+  key.shadow.normalBias = 0.012;
+  key.shadow.radius = 5;
+  const back = new DirectionalLight(0xf4f7ff, 0.7);
+  back.position.set(4, 3, -5);
+  scene.add(key, back);
 
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
   const tex = (c: HTMLCanvasElement, color = true) => {
@@ -271,10 +133,6 @@ export async function initCup(reduced: boolean) {
     t.anisotropy = maxAniso;
     return t;
   };
-  const bump = tex(bumpTexture(), false);
-  bump.wrapS = bump.wrapT = RepeatWrapping;
-  bump.repeat.set(4, 3);
-
   // Jerarquía: root (altura, scroll) > tilt (inclinación) > spin (giro)
   const root = new Group();
   const tilt = new Group();
@@ -283,25 +141,7 @@ export async function initCup(reduced: boolean) {
   tilt.add(spin);
   scene.add(root);
 
-  // Vaso de papel (abierto arriba, con fondo; se ve el interior blanco)
-  const cupPts = [new Vector2(0, Y0 + 0.03), new Vector2(R_BOT - 0.04, Y0 + 0.03), new Vector2(R_BOT, Y0 + 0.07), ...profile(1, Y0 + 0.07, Y_TOP)];
-  const paper = new MeshStandardMaterial({
-    map: tex(paperTexture()),
-    roughness: 0.82,
-    bumpMap: bump,
-    bumpScale: 0.25,
-    side: DoubleSide,
-  });
-  const cup = new Mesh(lathe(cupPts), paper);
-  spin.add(cup);
-
-  await breathe();
-
-  // Borde enrollado
-  const rim = new Mesh(new TorusGeometry(R_TOP + 0.01, 0.048, 16, SEG), new MeshStandardMaterial({ color: 0xf6f3ee, roughness: 0.6 }));
-  rim.rotation.x = Math.PI / 2;
-  rim.position.y = Y_TOP;
-  spin.add(rim);
+  spin.add(await buildCup(maxAniso, breathe));
 
   // Café líquido: se mantiene nivelado (el vaso se inclina, el líquido no),
   // se mece con retraso y tiene un oleaje suave.
@@ -313,9 +153,10 @@ export async function initCup(reduced: boolean) {
     return { a: Math.atan2(y, x), r: Math.hypot(x, y) };
   });
   const ripples = createRipples();
-  const liquid = coffeeMaterial(ripples.texture, scene.environment);
+  const liquid = coffeeMaterial(ripples.texture, roomEnv);
   const coffee = new Mesh(coffeeGeo, liquid.material);
   coffee.frustumCulled = false;
+  coffee.receiveShadow = true;
   root.add(coffee);
   const R0 = radiusAt(Y_COFFEE) - 0.018;
   const SLOPE = (R_TOP - R_BOT) / H;
@@ -352,19 +193,6 @@ export async function initCup(reduced: boolean) {
   });
 
   await breathe();
-
-  // Faja kraft (un poco despegada del vaso) con cantos de cartón
-  const kraft = new MeshStandardMaterial({ map: tex(await sleeveTexture()), roughness: 0.9, bumpMap: bump, bumpScale: 0.6 });
-  const SLEEVE_R = 1.028;
-  const sleeve = new Mesh(lathe(profile(SLEEVE_R, SLEEVE_FROM, SLEEVE_TO, 24)), kraft);
-  spin.add(sleeve);
-  const edgeMat = new MeshStandardMaterial({ color: 0x9c7149, roughness: 0.95 });
-  for (const y of [SLEEVE_FROM, SLEEVE_TO]) {
-    const edge = new Mesh(new TorusGeometry(radiusAt(y) * SLEEVE_R - 0.006, 0.011, 6, SEG), edgeMat);
-    edge.rotation.x = Math.PI / 2;
-    edge.position.y = y;
-    spin.add(edge);
-  }
 
   // Sombra de contacto en el "suelo" (no gira ni se inclina)
   const shadow = new Mesh(
