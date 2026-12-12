@@ -14,24 +14,6 @@ export function initMotion(reduced: boolean) {
   marquee();
   document.fonts.ready.then(splitTitles);
   reveals();
-  nudgeToggles();
-}
-
-/* Una sola vez: los interruptores de los primeros cafés se asoman para invitar a tocarlos */
-function nudgeToggles() {
-  const segs = gsap.utils.toArray<HTMLElement>('article[data-product] .seg').slice(0, 6);
-  if (!segs.length) return;
-  ScrollTrigger.batch(segs, {
-    start: 'top 80%',
-    once: true,
-    onEnter: (batch) =>
-      (batch as HTMLElement[]).forEach((seg, i) =>
-        gsap.delayedCall(1.3 + i * 0.12, () => {
-          // Si ya eligieron otra opción, no hace falta invitar
-          if (seg.querySelector<HTMLInputElement>('input')?.checked) seg.classList.add('nudge');
-        }),
-      ),
-  });
 }
 
 /* Header con fondo al hacer scroll */
