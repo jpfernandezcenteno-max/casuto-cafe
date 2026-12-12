@@ -23,6 +23,8 @@ export function initCart(reduced: boolean) {
   const errorEl = $('[data-cart-error]');
   const deliveryFields = $('[data-delivery-fields]');
   const cashField = $('[data-cash-field]');
+  /** Productos cuya bolita todavía no llega al pedido: aún no se cuentan en pantalla */
+  let flying: { price: number }[] = [];
   const isDesktop = () => matchMedia('(min-width: 768px)').matches;
 
   /* ---------- Tarjetas de producto ---------- */
@@ -73,6 +75,8 @@ export function initCart(reduced: boolean) {
     if (!btn) return;
     const card = btn.closest<HTMLElement>('[data-product]')!;
     const sel = readCard(card);
+    const flight = { price: sel.price };
+    if (!reduced) flying.push(flight);
     cart.add({
       id: card.dataset.product!,
       name: card.dataset.name!,
@@ -80,7 +84,11 @@ export function initCart(reduced: boolean) {
       price: sel.price,
       img: card.dataset.img ?? '',
     });
-    flyToCart(btn, reduced);
+    if (reduced) return;
+    flyToCart(btn, () => {
+      flying = flying.filter((f) => f !== flight);
+      renderTotals();
+    });
   });
 
   /* ---------- Render ---------- */
@@ -94,8 +102,9 @@ export function initCart(reduced: boolean) {
     const sub = cart.subtotal();
     const data = new FormData(form);
     const delivery = data.get('mode') === 'delivery';
-    $$('[data-cart-count]').forEach((el) => (el.textContent = String(cart.count())));
-    $$('[data-cart-subtotal]').forEach((el) => (el.textContent = money(sub)));
+    const landed = sub - flying.reduce((n, f) => n + f.price, 0);
+    $$('[data-cart-count]').forEach((el) => (el.textContent = String(cart.count() - flying.length)));
+    $$('[data-cart-subtotal]').forEach((el) => (el.textContent = money(landed)));
     $('[data-cart-fee]').textContent = !delivery ? 'Gratis' : data.get('zone') ? money(fee()) : 'Elige distrito';
     $('[data-cart-total]').textContent = money(sub + fee());
   };
@@ -151,6 +160,9 @@ export function initCart(reduced: boolean) {
   /* ---------- Abrir / cerrar ---------- */
   const open = () => {
     if (dialog.open) return;
+    // Al abrir el pedido se muestra todo, aunque quede una bolita en camino
+    flying = [];
+    renderTotals();
     dialog.showModal();
     document.documentElement.style.overflow = 'hidden';
     const from = isDesktop() ? { xPercent: 100 } : { yPercent: 100 };
@@ -231,21 +243,24 @@ export function initCart(reduced: boolean) {
   });
 }
 
-/* Animación "vuela al carrito" */
-function flyToCart(btn: HTMLElement, reduced: boolean) {
-  const target = document.querySelector<HTMLElement>('[data-cart-bar] [data-cart-count]')!;
+/* Animación "vuela al carrito": `land` actualiza las cantidades justo cuando la bolita llega */
+function flyToCart(btn: HTMLElement, land: () => void) {
+  const wrap = document.querySelector<HTMLElement>('[data-cart-bar]')!;
+  const bar = wrap.querySelector<HTMLElement>('button')!;
+  const target = bar.querySelector<HTMLElement>('[data-cart-count]')!;
   const headerCount = document.querySelector<HTMLElement>('header [data-cart-count]')!;
   const bump = () => {
+    land();
     gsap.fromTo([target, headerCount], { scale: 1.6 }, { scale: 1, duration: 0.5, ease: 'back.out(3)' });
     // La barra da un pequeño salto para llamar la atención
-    gsap.fromTo('[data-cart-bar] button', { scale: 1.05 }, { scale: 1, duration: 0.7, ease: 'elastic.out(1, 0.45)', clearProps: 'scale' });
+    gsap.fromTo(bar, { scale: 1.05 }, { scale: 1, duration: 0.7, ease: 'elastic.out(1, 0.45)', clearProps: 'scale' });
   };
-  if (reduced) return;
 
   const from = btn.getBoundingClientRect();
-  // La barra puede estar oculta en el primer agregado: apunta al contador del header en ese caso
-  const bar = document.querySelector('[data-cart-bar] button')!;
-  const to = (bar.hasAttribute('data-visible') ? target : headerCount).getBoundingClientRect();
+  const to = target.getBoundingClientRect();
+  // En el primer agregado la barra recién está subiendo: se apunta a donde va a quedar
+  const restBottom = wrap.getBoundingClientRect().bottom - parseFloat(getComputedStyle(wrap).paddingBottom);
+  const rising = Math.max(0, bar.getBoundingClientRect().bottom - restBottom);
 
   const dot = document.createElement('span');
   dot.className = 'pointer-events-none fixed z-[70] size-5 rounded-full bg-durazno ring-2 ring-crema shadow-lg';
@@ -254,7 +269,7 @@ function flyToCart(btn: HTMLElement, reduced: boolean) {
   document.body.append(dot);
 
   const dx = to.left + to.width / 2 - (from.left + from.width / 2);
-  const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+  const dy = to.top + to.height / 2 - rising - (from.top + from.height / 2);
   gsap.timeline({ onComplete: () => (dot.remove(), bump()) })
     .to(dot, { x: dx, duration: 0.7, ease: 'power1.inOut' }, 0)
     .to(dot, { y: dy, duration: 0.7, ease: dy > 0 ? 'back.in(1.6)' : 'power2.out' }, 0)

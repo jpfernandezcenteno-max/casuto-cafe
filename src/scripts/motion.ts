@@ -95,7 +95,8 @@ function reveals() {
   const cards = gsap.utils.toArray<HTMLElement>('article[data-product]');
   gsap.set(cards, { y: 48, autoAlpha: 0 });
   gsap.set('[data-card-media]', { clipPath: 'inset(100% 0% 0% 0%)' });
-  gsap.set('[data-card-media] > *', { scale: 1.25 });
+  // Solo la foto: la etiqueta "Favorito" también vive ahí y quedaba ampliada y corrida
+  gsap.set('[data-card-media] > :first-child', { scale: 1.25 });
   gsap.set('[data-card-info], [data-card-actions]', { y: 14, autoAlpha: 0 });
   ScrollTrigger.batch(cards, {
     start: 'top 92%',
@@ -110,7 +111,7 @@ function reveals() {
           .timeline({ delay: i * 0.08, defaults: { ease: 'expo.out' } })
           .to(card, { y: 0, autoAlpha: 1, duration: 1, clearProps: 'transform' })
           .to(card.querySelector('[data-card-media]'), { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.1, ease: 'expo.inOut', clearProps: 'clipPath' }, 0.05)
-          .to(card.querySelector('[data-card-media] > *'), { scale: 1, duration: 1.6, clearProps: 'scale,transform' }, 0.05)
+          .to(card.querySelector('[data-card-media] > :first-child'), { scale: 1, duration: 1.6, clearProps: 'scale,transform' }, 0.05)
           .to(card.querySelectorAll('[data-card-info], [data-card-actions]'), { y: 0, autoAlpha: 1, duration: 0.8, stagger: 0.08, clearProps: 'transform' }, 0.45);
       });
     },
