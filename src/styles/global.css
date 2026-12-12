@@ -116,8 +116,8 @@ dialog.drawer::backdrop {
     inset: 3px auto 3px 3px;
     width: calc((100% - 6px) / var(--n));
     border-radius: 999px;
-    background: var(--color-durazno);
-    box-shadow: 0 2px 6px rgb(35 74 102 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.45);
+    background: var(--color-azul);
+    box-shadow: 0 2px 6px rgb(35 74 102 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.22);
     transform: translateX(calc(var(--i) * 100%));
     transition: transform 0.45s cubic-bezier(0.3, 1.35, 0.5, 1);
   }
@@ -133,9 +133,8 @@ dialog.drawer::backdrop {
     .seg-thumb { transition: none; }
   }
 }
-/* Invitación: el botón se asoma hacia la otra opción y vuelve */
+/* Invitación: el botón se estira hacia la otra opción y vuelve (sin destapar su texto claro) */
 @keyframes seg-nudge {
-  0%, 100% { translate: 0; }
-  35% { translate: 22% 0; }
-  65% { translate: -2% 0; }
+  0%, 70%, 100% { width: calc((100% - 6px) / var(--n)); }
+  35% { width: calc((100% - 6px) / var(--n) + 12px); }
 }

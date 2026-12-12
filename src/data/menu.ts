@@ -38,7 +38,7 @@ const LECHE: OptionGroup = {
   label: 'Leche',
   icon: 'milk',
   choices: [
-    { id: 'normal', label: 'Normal', note: 'Leche normal' },
+    { id: 'normal', label: 'Leche normal' },
     { id: 'deslactosada', label: 'Deslactosada', note: 'Leche deslactosada' },
   ],
 };

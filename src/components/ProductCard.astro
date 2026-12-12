@@ -121,7 +121,7 @@ const cutout = !!p.img && !p.img.startsWith('https://images.unsplash.com');
                           data-srcset={c.img ? imgSrcset(c.img, [240, 360, 480, 640]) : ''}
                           checked={i === 0}
                         />
-                        <span class="flex h-full items-center justify-center gap-1 rounded-full whitespace-nowrap text-azul/75 transition-colors duration-300 hover:text-azul peer-checked:font-semibold peer-checked:text-azul-deep peer-focus-visible:outline-2 peer-focus-visible:outline-azul">
+                        <span class="flex h-full items-center justify-center gap-1 rounded-full whitespace-nowrap text-azul/75 transition-colors duration-300 peer-not-checked:hover:text-azul peer-checked:font-semibold peer-checked:text-crema peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-durazno">
                           {c.icon && <Icon name={c.icon} class="size-3.5 shrink-0 md:max-lg:hidden" />}
                           {c.label}
                           {c.delta ? <span class="opacity-70">+{c.delta}</span> : null}
