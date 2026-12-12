@@ -48,7 +48,7 @@ export function initLocal() {
       const s = status();
       el.dataset.state = s.state;
       el.querySelector('[data-status-text]')!.textContent = s.text;
-      document.querySelectorAll<HTMLElement>('[data-day]').forEach((li) => li.toggleAttribute('data-today', Number(li.dataset.day) === s.day));
+      document.querySelectorAll<HTMLElement>('[data-days]').forEach((li) => li.toggleAttribute('data-today', li.dataset.days!.split(',').includes(String(s.day))));
     };
     update();
     setInterval(update, 60_000);

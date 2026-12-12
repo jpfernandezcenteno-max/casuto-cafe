@@ -1,0 +1,91 @@
+---
+import { SITE, SCHEDULE, hhmm } from '../config';
+import { WHATSAPP_PATH } from '../scripts/icons';
+import Icon from './Icon.astro';
+
+const btn = 'inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-[background-color,border-color,color,transform] duration-300 active:scale-[0.97]';
+
+// Junta los días seguidos con el mismo horario: "Lunes a viernes", "Sábado y domingo"
+const groups: { days: number[]; hours: (typeof SCHEDULE)[number]['hours'] }[] = [];
+SCHEDULE.forEach(({ hours }, i) => {
+  const last = groups.at(-1);
+  if (last && last.hours?.join() === hours?.join()) last.days.push(i);
+  else groups.push({ days: [i], hours });
+});
+const groupLabel = (days: number[]) => {
+  const first = SCHEDULE[days[0]].day;
+  if (days.length === 1) return first;
+  return `${first} ${days.length === 2 ? 'y' : 'a'} ${SCHEDULE[days.at(-1)!].day.toLowerCase()}`;
+};
+---
+
+<!-- El local: horario con estado en vivo + mapa bajo demanda -->
+<section id="local" class="py-12 md:py-16">
+  <div class="mx-auto max-w-7xl px-5 md:px-8">
+    <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+      <h2 data-split class="display text-[clamp(2.1rem,4.5vw,3.5rem)]">Pasa, pide y sigue.</h2>
+      <p data-reveal class="label flex items-center gap-2 text-azul/60"><Icon name="pin" class="size-4 text-durazno" />El local</p>
+    </div>
+
+    <div class="mt-6 grid gap-3 md:grid-cols-2">
+      <div data-reveal class="rounded-3xl border border-linea bg-niebla/25 p-5 sm:p-6">
+        <p data-open-status data-state="closed" class="group/status flex items-center gap-2.5 text-sm font-semibold text-azul/60 data-[state=open]:text-[#2e8a55] data-[state=soon]:text-[#b8742a]">
+          <span class="relative flex size-2.5">
+            <span class="absolute inline-flex size-full animate-ping rounded-full bg-current opacity-60 group-data-[state=closed]/status:hidden"></span>
+            <span class="relative inline-flex size-2.5 rounded-full bg-current"></span>
+          </span>
+          <span data-status-text>Horario de atención</span>
+        </p>
+
+        <ul class="mt-2">
+          {
+            groups.map((g) => (
+              <li data-days={g.days.join(',')} class="group flex items-center justify-between gap-4 border-b border-linea py-3 text-[15px] data-[today]:font-semibold">
+                <span class="flex items-center gap-2.5">
+                  {groupLabel(g.days)}
+                  <span class="label hidden rounded-full bg-durazno px-2 py-0.5 text-[10px] text-azul-deep group-data-[today]:inline">Hoy</span>
+                </span>
+                <span class:list={['font-display whitespace-nowrap tabular-nums', g.hours ? 'text-azul/70 group-data-[today]:text-azul' : 'text-azul/50']}>
+                  {g.hours ? `${hhmm(g.hours[0])} – ${hhmm(g.hours[1])}` : 'Cerrado'}
+                </span>
+              </li>
+            ))
+          }
+        </ul>
+
+        <div class="mt-4 flex items-center gap-3">
+          <span class="grid size-10 shrink-0 place-items-center rounded-full bg-azul text-crema"><Icon name="pin" class="size-5" /></span>
+          <div>
+            <p class="font-display leading-tight font-bold">{SITE.addressShort}</p>
+            <p class="mt-0.5 text-sm text-azul/60">{SITE.addressNote}</p>
+          </div>
+        </div>
+
+        <div class="mt-4 grid grid-cols-2 gap-2 sm:flex">
+          <a href={SITE.maps} target="_blank" rel="noopener" class:list={[btn, 'bg-durazno text-azul-deep hover:bg-azul hover:text-crema']}>
+            <Icon name="route" class="size-[18px]" />Cómo llegar
+          </a>
+          <a href={`https://wa.me/${SITE.whatsapp}`} target="_blank" rel="noopener" class:list={[btn, 'border border-azul/25 hover:border-azul hover:bg-azul hover:text-crema']}>
+            <svg class="size-[18px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={WHATSAPP_PATH} /></svg>WhatsApp
+          </a>
+        </div>
+      </div>
+
+      <!-- Mapa: no carga nada de Google hasta que lo abren -->
+      <div
+        data-reveal
+        data-map
+        data-lat={SITE.coords.lat}
+        data-lng={SITE.coords.lng}
+        class="relative min-h-[220px] overflow-hidden rounded-3xl border border-linea bg-niebla/25 bg-[repeating-linear-gradient(135deg,transparent_0_22px,rgb(45_90_123/0.05)_22px_23px)]"
+      >
+        <button type="button" data-map-open class="group absolute inset-0 flex size-full cursor-pointer flex-col items-center justify-center text-center">
+          <span class="grid size-14 rotate-45 place-items-center rounded-full rounded-br-none bg-durazno text-azul-deep shadow-lg shadow-durazno/40 transition-transform duration-500 ease-out-expo group-hover:-translate-y-1.5">
+            <Icon name="pin" class="size-6 -rotate-45" />
+          </span>
+          <span class="mt-5 px-4 font-display text-lg font-bold underline decoration-durazno decoration-2 underline-offset-4">Click aquí para ver ubicación</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>

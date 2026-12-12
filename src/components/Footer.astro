@@ -1,5 +1,5 @@
 ---
-import { SITE, SCHEDULE, hhmm } from '../config';
+import { SITE } from '../config';
 import { WHATSAPP_PATH } from '../scripts/icons';
 import Icon from './Icon.astro';
 import Wordmark from './Wordmark.astro';
@@ -8,86 +8,9 @@ const wa = `https://wa.me/${SITE.whatsapp}`;
 const btn = 'inline-flex items-center justify-center gap-2.5 rounded-full px-5 py-3.5 sm:px-6 text-sm font-semibold transition-[background-color,border-color,color,transform] duration-300 active:scale-[0.97]';
 ---
 
-<!-- El local: horario con estado en vivo + mapa bajo demanda -->
-<section id="local" class="pt-24 md:pt-32">
-  <div class="mx-auto max-w-7xl px-5 md:px-8">
-    <p data-reveal class="label flex items-center gap-2 text-durazno"><Icon name="pin" class="size-4" />El local //</p>
-    <h2 data-split class="display mt-4 text-[clamp(3rem,9vw,7.5rem)]">Pasa, pide y sigue.</h2>
-    <p data-reveal class="mt-5 max-w-md leading-relaxed text-azul/65">
-      Estamos en City Center. Todo sale para llevar y rápido: tú sigues con tu día, nosotros con la cafetera.
-    </p>
-
-    <div class="mt-10 grid gap-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <!-- Horario -->
-      <div data-reveal class="rounded-3xl border border-linea bg-niebla/25 p-6 sm:p-7">
-        <p data-open-status data-state="closed" class="group/status flex items-center gap-2.5 text-sm font-semibold text-azul/60 data-[state=open]:text-[#2e8a55] data-[state=soon]:text-[#b8742a]">
-          <span class="relative flex size-2.5">
-            <span class="absolute inline-flex size-full animate-ping rounded-full bg-current opacity-60 group-data-[state=closed]/status:hidden"></span>
-            <span class="relative inline-flex size-2.5 rounded-full bg-current"></span>
-          </span>
-          <span data-status-text>Horario de atención</span>
-        </p>
-
-        <ul class="mt-4">
-          {
-            SCHEDULE.map((d, i) => (
-              <li
-                data-day={i}
-                class="group flex items-center justify-between gap-4 border-b border-linea py-3.5 text-[15px] last:border-0 data-[today]:font-semibold"
-              >
-                <span class="flex items-center gap-2.5">
-                  {d.day}
-                  <span class="label hidden rounded-full bg-durazno px-2 py-0.5 text-[10px] text-azul-deep group-data-[today]:inline">Hoy</span>
-                </span>
-                <span class:list={['font-display tabular-nums', d.hours ? 'text-azul/70 group-data-[today]:text-azul' : 'text-azul/40']}>
-                  {d.hours ? `${hhmm(d.hours[0])} – ${hhmm(d.hours[1])}` : 'Cerrado'}
-                </span>
-              </li>
-            ))
-          }
-        </ul>
-
-        <div class="mt-5 flex gap-3 border-t border-linea pt-5">
-          <span class="grid size-10 shrink-0 place-items-center rounded-full bg-azul text-crema"><Icon name="pin" class="size-5" /></span>
-          <div>
-            <p class="font-display text-lg leading-tight font-bold">{SITE.addressShort}</p>
-            <p class="mt-1 text-sm text-azul/60">{SITE.addressNote}</p>
-          </div>
-        </div>
-
-        <div class="mt-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-          <a href={SITE.maps} target="_blank" rel="noopener" class:list={[btn, 'bg-durazno text-azul-deep hover:bg-azul hover:text-crema']}>
-            <Icon name="route" class="size-[18px]" />Cómo llegar
-          </a>
-          <a href={wa} target="_blank" rel="noopener" class:list={[btn, 'border border-azul/25 hover:border-azul hover:bg-azul hover:text-crema']}>
-            <svg class="size-[18px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={WHATSAPP_PATH} /></svg>WhatsApp
-          </a>
-        </div>
-      </div>
-
-      <!-- Mapa: no carga nada de Google hasta que lo abren -->
-      <div
-        data-reveal
-        data-map
-        data-lat={SITE.coords.lat}
-        data-lng={SITE.coords.lng}
-        class="relative min-h-[320px] overflow-hidden rounded-3xl border border-linea bg-niebla/25 bg-[repeating-linear-gradient(135deg,transparent_0_22px,rgb(45_90_123/0.05)_22px_23px)]"
-      >
-        <button type="button" data-map-open class="group absolute inset-0 flex flex-col items-center justify-center gap-1 text-center">
-          <span class="grid size-14 rotate-45 place-items-center rounded-full rounded-br-none bg-durazno text-azul-deep shadow-lg shadow-durazno/40 transition-transform duration-500 ease-out-expo group-hover:-translate-y-1.5">
-            <Icon name="pin" class="size-6 -rotate-45" />
-          </span>
-          <span class="mt-4 font-display text-lg font-bold">Ver el mapa</span>
-          <span class="text-sm text-azul/55">Se carga solo si lo abres</span>
-        </button>
-      </div>
-    </div>
-  </div>
-</section>
-
 <!-- Cierre -->
-<section class="relative isolate mt-24 overflow-hidden bg-azul py-24 text-center text-crema md:mt-32 md:py-32">
-  <div aria-hidden="true" class="zigzag absolute inset-0 -z-10 opacity-25"></div>
+<section class="relative isolate overflow-hidden border-t border-crema/15 bg-azul py-24 text-center text-crema md:py-32">
+  <div aria-hidden="true" class="zigzag absolute inset-0 -z-10 opacity-40"></div>
   <div aria-hidden="true" class="absolute inset-x-0 bottom-0 -z-10 h-3/4 bg-[radial-gradient(ellipse_at_bottom,rgb(232_168_124/0.35),transparent_65%)]"></div>
   <div class="mx-auto max-w-6xl px-5">
     <h2 data-split class="display text-[clamp(3rem,8.4vw,7.6rem)]">¿Sin café? <span class="text-durazno">Casuto.</span></h2>
