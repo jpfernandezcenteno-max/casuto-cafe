@@ -9,7 +9,6 @@ export function initMotion(reduced: boolean) {
   initTabs(reduced);
   if (reduced) return;
 
-  intro();
   heroScroll();
   marquee();
   document.fonts.ready.then(splitTitles);
@@ -23,24 +22,6 @@ function initHeader() {
   const update = () => header.toggleAttribute('data-scrolled', scrollY > 60);
   ScrollTrigger.create({ start: 0, end: 'max', onUpdate: update });
   update();
-}
-
-/* Intro con "motion blur" como el GIF de referencia */
-function intro() {
-  const lines = gsap.utils.toArray<HTMLElement>('[data-hero-line]');
-  gsap.set('[data-intro]', { visibility: 'visible' });
-
-  gsap
-    .timeline({ defaults: { ease: 'expo.out' }, delay: 0.1 })
-    // Titular sube desde su máscara con un leve desenfoque de movimiento
-    .from(lines, { yPercent: 105, filter: 'blur(8px)', duration: 1.4, stagger: 0.12, clearProps: 'filter' })
-    // Cuadro del vaso: sube y se revela como un obturador
-    .from('[data-hero-card]', { y: 60, autoAlpha: 0, duration: 1.3 }, 0.15)
-    .from(
-      ['[data-hero-kicker]', '[data-hero-copy]', '[data-hero-cta]', '[data-hero-foot]'],
-      { y: 16, autoAlpha: 0, duration: 1, stagger: 0.08 },
-      0.7,
-    );
 }
 
 /* Parallax suave del hero al bajar */

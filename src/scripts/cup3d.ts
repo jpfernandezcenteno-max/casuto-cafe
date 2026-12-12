@@ -68,6 +68,10 @@ const canvas2d = (w: number, h: number) => {
   return [c, c.getContext('2d')!] as const;
 };
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
+/** Cede el hilo entre pasos pesados para que la página responda mientras se arma el vaso */
+const breathe = () => new Promise<void>((r) => setTimeout(r));
+/** Inclinación en reposo: la misma de la imagen que se ve antes del 3D */
+const REST = { x: 0.05 + Math.sin(0.6) * 0.035, z: -0.16 + Math.sin(0.6) * 0.05 };
 
 /** Ruido de grano fino (fibra de papel / cartón) */
 function speckle(g: CanvasRenderingContext2D, w: number, h: number, n: number, colors: string[], size: [number, number]) {
@@ -246,14 +250,13 @@ function bumpTexture() {
 export async function initCup(reduced: boolean) {
   const host = document.querySelector<HTMLElement>('[data-cup]');
   if (!host) return;
-  const fallback = host.querySelector<HTMLElement>('[data-cup-fallback]');
+  const poster = host.querySelector<HTMLElement>('[data-cup-poster]');
 
   let renderer: WebGLRenderer;
   try {
     renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   } catch {
-    fallback?.removeAttribute('hidden');
-    return;
+    return; // sin WebGL se queda la imagen
   }
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.toneMapping = NeutralToneMapping;
@@ -269,6 +272,7 @@ export async function initCup(reduced: boolean) {
   const pmrem = new PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.55;
+  await breathe();
 
   const camera = new PerspectiveCamera(18.5, 1, 0.1, 100);
   camera.position.set(0, 5.4, 13.6);
@@ -314,6 +318,8 @@ export async function initCup(reduced: boolean) {
   const cup = new Mesh(lathe(cupPts), paper);
   spin.add(cup);
 
+  await breathe();
+
   // Borde enrollado
   const rim = new Mesh(new TorusGeometry(R_TOP + 0.01, 0.048, 16, SEG), new MeshStandardMaterial({ color: 0xf6f3ee, roughness: 0.6 }));
   rim.rotation.x = Math.PI / 2;
@@ -341,7 +347,7 @@ export async function initCup(reduced: boolean) {
   const qLevel = new Quaternion();
   const UP = new Vector3(0, 1, 0);
   const tmp = new Vector3();
-  const slosh = { x: 0, z: 0, vx: 0, vz: 0, yaw: 0 };
+  const slosh = { x: REST.x, z: REST.z, vx: 0, vz: 0, yaw: 0 };
 
   // Granos de café flotando alrededor (x = fracción del ancho visible a esa profundidad)
   const beanGeo = beanGeometry();
@@ -362,6 +368,8 @@ export async function initCup(reduced: boolean) {
     root.add(m);
     return { m, fx, y, z, k: k * 0.17, ph: i * 1.7, spd: rand(0.25, 0.5) * (i % 2 ? 1 : -1), pop: reduced ? 1 : 0 };
   });
+
+  await breathe();
 
   // Faja kraft (un poco despegada del vaso) con cantos de cartón
   const kraft = new MeshStandardMaterial({ map: tex(await sleeveTexture()), roughness: 0.9, bumpMap: bump, bumpScale: 0.6 });
@@ -408,8 +416,7 @@ export async function initCup(reduced: boolean) {
     look: 0,
     scroll: 0,
     scrollTarget: 0,
-    introY: 0,
-    introSpin: 0,
+    live: reduced ? 1 : 0, // 0 = quieto como la imagen, 1 = flotando
     dragging: false,
     lastX: 0,
     t: 0,
@@ -453,7 +460,7 @@ export async function initCup(reduced: boolean) {
   /* ---------- Bucle ---------- */
   const tick = (_time: number, deltaMs: number) => {
     const dt = Math.min(deltaMs / 1000, 0.05);
-    s.t += dt;
+    s.t += dt * s.live;
     const ease = (k: number) => 1 - Math.exp(-dt * k);
 
     if (!s.dragging) {
@@ -472,13 +479,13 @@ export async function initCup(reduced: boolean) {
     // Flotación: sube y baja lento, inclinado en diagonal y meciéndose
     const bob = reduced ? 0 : Math.sin(s.t * 1.1);
     const sway = reduced ? 0 : Math.sin(s.t * 0.8 + 0.6);
-    root.position.y = s.introY + bob * 0.1 + s.scroll * 0.3;
+    root.position.y = bob * 0.1 + s.scroll * 0.3;
     tilt.rotation.set(0.05 + sway * 0.035 + s.tiltX + s.scroll * 0.12, 0, -0.16 + sway * 0.05 + s.tiltZ - s.scroll * 0.06);
     // La sombra se achica y aclara cuando el vaso sube
-    const lift = (bob + 1) / 2 + Math.max(0, s.introY);
+    const lift = (bob + 1) / 2;
     shadow.scale.setScalar(1 - lift * 0.12);
     shadowMat.opacity = Math.max(0, 0.85 - lift * 0.25 - s.scroll);
-    spin.rotation.y = s.spin + s.introSpin + s.scroll * 0.7;
+    spin.rotation.y = s.spin + s.scroll * 0.7;
 
     // Líquido: el ángulo del vaso se persigue con un resorte poco amortiguado (chapoteo)
     const k = 38;
@@ -524,6 +531,9 @@ export async function initCup(reduced: boolean) {
     renderer.render(scene, camera);
   };
 
+  // Compila los materiales sin congelar la página
+  await renderer.compileAsync(scene, camera);
+
   // Solo renderiza cuando el hero está en pantalla
   let running = false;
   new IntersectionObserver(([entry]) => {
@@ -532,10 +542,14 @@ export async function initCup(reduced: boolean) {
     running = entry.isIntersecting;
   }).observe(host);
 
-  /* ---------- Entrada: aparece como si lo dejaran sobre la mesa ---------- */
-  gsap.to(canvas, { opacity: 1, duration: reduced ? 0 : 0.9, ease: 'power2.out' });
+  /* ---------- Relevo: el 3D aparece encima de la imagen en la misma pose y recién ahí cobra vida ---------- */
+  await Promise.all(poster?.getAnimations().map((a) => a.finished.catch(() => {})) ?? []);
+  tick(0, 0); // ya dibujado antes de mostrarse: sin parpadeo
+  const fade = reduced ? 0 : 0.25;
+  gsap.to(canvas, { opacity: 1, duration: fade, ease: 'none' });
+  if (poster) gsap.to(poster, { autoAlpha: 0, duration: fade, delay: fade, ease: 'none' });
   if (!reduced) {
-    gsap.fromTo(s, { introY: 0.35, introSpin: -0.7 }, { introY: 0, introSpin: 0, duration: 1.8, ease: 'expo.out' });
-    gsap.to(beans, { pop: 1, duration: 1.1, ease: 'back.out(2)', stagger: 0.09, delay: 0.5 });
+    gsap.to(s, { live: 1, duration: 1.2, delay: fade, ease: 'power1.inOut' });
+    gsap.to(beans, { pop: 1, duration: 1.1, ease: 'back.out(2)', stagger: 0.07, delay: 0.1 });
   }
 }

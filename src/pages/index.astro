@@ -39,15 +39,23 @@ import Cart from '../components/Cart.astro';
       console.error(`[casuto] ${name}`, e);
     }
   };
-  safe('carrito', () => initCart(reduced));
-  safe('animaciones', () => initMotion(reduced));
-  safe('opciones', () => initToggles(reduced));
-  safe('local', initLocal);
-  // Three.js va en un chunk aparte: no bloquea la primera pintura
-  const cup = import('../scripts/cup3d').then((m) => m.initCup(reduced)).catch((e) => console.error('[casuto] vaso 3D', e));
-  // Lluvia de granos de bienvenida: cuando el vaso ya está listo y solo si se sigue viendo la portada
-  cup
-    .then(() => import('../scripts/beans'))
-    .then((m) => !reduced && scrollY < innerHeight / 2 && m.beanRain())
-    .catch((e) => console.error('[casuto] lluvia de granos', e));
+  const start = async () => {
+    // Entre una y otra se cede el hilo: la página ya se puede tocar mientras termina de arrancar
+    const breathe = () => new Promise<void>((r) => setTimeout(r));
+    safe('carrito', () => initCart(reduced));
+    await breathe();
+    safe('opciones', () => initToggles(reduced));
+    safe('local', initLocal);
+    await breathe();
+    safe('animaciones', () => initMotion(reduced));
+    // Three.js va en un chunk aparte: mientras llega se ve la imagen del vaso
+    import('../scripts/cup3d')
+      .then((m) => m.initCup(reduced))
+      .catch((e) => console.error('[casuto] vaso 3D', e))
+      // Lluvia de granos de bienvenida: cuando el vaso ya está listo y solo si se sigue viendo la portada
+      .then(() => import('../scripts/beans'))
+      .then((m) => !reduced && scrollY < innerHeight / 2 && m.beanRain())
+      .catch((e) => console.error('[casuto] lluvia de granos', e));
+  };
+  start();
 </script>

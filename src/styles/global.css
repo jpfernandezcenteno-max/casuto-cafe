@@ -34,13 +34,32 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-durazno;
   }
-  .js [data-intro] {
-    visibility: hidden;
-  }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    .js [data-intro] { visibility: visible; }
   }
+}
+
+/* Entrada del hero en CSS puro: arranca con la primera pintura, sin esperar al JavaScript.
+   Usa `translate` (no `transform`) para no cruzarse con GSAP. */
+@media (prefers-reduced-motion: no-preference) {
+  .intro-line {
+    animation: intro-line 0.9s var(--ease-out-expo) backwards;
+  }
+  .intro-rise {
+    animation: intro-rise 0.9s var(--ease-out-expo) backwards;
+  }
+  .intro-cup {
+    animation: intro-cup 1.2s var(--ease-out-expo) backwards;
+  }
+}
+@keyframes intro-line {
+  from { translate: 0 105%; }
+}
+@keyframes intro-rise {
+  from { translate: 0 16px; opacity: 0; }
+}
+@keyframes intro-cup {
+  from { translate: 0 -7%; opacity: 0; }
 }
 
 /* Títulos / big statements */

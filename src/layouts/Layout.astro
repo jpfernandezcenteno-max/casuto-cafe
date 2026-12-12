@@ -1,6 +1,9 @@
 ---
 import '../styles/global.css';
 import { SITE } from '../config';
+// Las dos tipografías de la primera pantalla se piden junto con la página
+import jost from '@fontsource-variable/jost/files/jost-latin-wght-normal.woff2?url';
+import grotesk from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url';
 
 interface Props {
   title?: string;
@@ -27,13 +30,10 @@ const {
     <meta property="og:type" content="website" />
     <meta property="og:image" content="/img/poster-ice-cappuccino.png" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" as="font" type="font/woff2" href={grotesk} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={jost} crossorigin />
     <link rel="preconnect" href="https://images.unsplash.com" crossorigin />
     {preloadImage && <link rel="preload" as="image" href={preloadImage} fetchpriority="high" />}
-    <script is:inline>
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('js');
-      // Si algo falla con el JS, nunca dejar contenido oculto
-      setTimeout(() => document.documentElement.classList.remove('js'), 4000);
-    </script>
   </head>
   <body class="fondo-carta overflow-x-clip">
     <slot />

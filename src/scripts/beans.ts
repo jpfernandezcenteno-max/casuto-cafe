@@ -40,7 +40,7 @@ export function beanGeometry(w = 40, h = 28) {
  * Lluvia de granos al abrir la carta: caen, rebotan en el borde de abajo y se van.
  * No bloquea nada (se puede tocar y bajar a través de ella) y se elimina sola al terminar.
  */
-export function beanRain() {
+export async function beanRain() {
   const W = innerWidth;
   const H = innerHeight;
   const renderer = new WebGLRenderer({ antialias: true, alpha: true });
@@ -130,5 +130,6 @@ export function beanRain() {
     renderer.dispose();
     renderer.forceContextLoss();
   };
+  await renderer.compileAsync(scene, camera);
   gsap.ticker.add(tick);
 }
