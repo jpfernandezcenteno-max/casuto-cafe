@@ -35,9 +35,9 @@ const {
     <link rel="preload" as="image" href="/img/granos.webp" fetchpriority="high" />
     <script is:inline>
       // Bienvenida con granos (rain.ts). Si algo falla, el contenido entra igual
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !location.hash) {
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
         document.documentElement.classList.add('lluvia');
-        setTimeout(() => document.documentElement.classList.add('entrar'), 5000);
+        setTimeout(() => document.documentElement.classList.add('entrar'), 4500);
       }
     </script>
     <link rel="preconnect" href="https://images.unsplash.com" crossorigin />

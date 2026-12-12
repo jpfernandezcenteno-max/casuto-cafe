@@ -4,9 +4,7 @@
 // No depende de ninguna librería para poder empezar apenas se abre la carta.
 
 /** Cuándo empieza a entrar el contenido, en ms desde el primer grano */
-const ENTER_AT = 1700;
-/** Si los granos no llegaron a tiempo (conexión muy lenta) se entra sin lluvia */
-const TOO_LATE = 3000;
+const ENTER_AT = 1800;
 
 type Params = { W: number; H: number; dpr: number };
 
@@ -19,8 +17,8 @@ function draw(canvas: HTMLCanvasElement | OffscreenCanvas, sheet: CanvasImageSou
   const g = canvas.getContext('2d') as CanvasRenderingContext2D;
   g.scale(dpr, dpr);
 
-  const n = Math.round(Math.min(420, Math.max(220, W * 0.29)));
-  const G = H * 2; // la caída dura lo mismo en celular y en computadora
+  const n = Math.round(Math.min(520, Math.max(280, W * 0.36)));
+  const G = H * 1.5; // la caída dura lo mismo en celular y en computadora
   const unit = Math.min(17, Math.max(12, W / 75));
   const beans = Array.from({ length: n }, (_, i) => {
     const near = Math.random() ** 1.7; // pocos grandes adelante, muchos pequeños atrás
@@ -34,8 +32,7 @@ function draw(canvas: HTMLCanvasElement | OffscreenCanvas, sheet: CanvasImageSou
       vx: rand(-0.03, 0.03) * W,
       vy: H * (0.12 + near * 0.35),
       // Empieza con unos pocos, se vuelve tupida y se apaga
-      wait: ((Math.random() + Math.random() + Math.random()) / 3) * 2.1 - 0.45,
-      bounces: Math.random() < 0.3 ? 2 : 1,
+      wait: ((Math.random() + Math.random() + Math.random()) / 3) * 2.4 - 0.45,
       row: i % ROWS,
       turn: rand(0, COLS),
       spin: rand(9, 26) * (Math.random() < 0.5 ? -1 : 1), // cuadros por segundo
@@ -58,13 +55,6 @@ function draw(canvas: HTMLCanvasElement | OffscreenCanvas, sheet: CanvasImageSou
       b.vy += G * dt;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
-      if (b.bounces > 0 && b.vy > 0 && b.y > H - b.r * 0.6) {
-        b.bounces--;
-        b.y = H - b.r * 0.6;
-        b.vy *= -rand(0.22, 0.42);
-        b.vx += rand(-0.07, 0.07) * W;
-        b.spin = rand(18, 34) * (Math.random() < 0.5 ? -1 : 1);
-      }
       b.turn = (b.turn + b.spin * dt + COLS) % COLS;
       b.tilt += b.roll * dt;
       const s = b.r * 1.8;
@@ -90,32 +80,36 @@ const finish = () => {
 
 export async function startRain() {
   if (!html.classList.contains('lluvia')) return;
-  // Si ya se bajó por la página (recarga a media carta) no se tapa nada
-  if (scrollY > innerHeight / 2) return finish();
-
-  const canvas = document.createElement('canvas');
+  let canvas = document.createElement('canvas');
   try {
     const img = new Image();
     img.src = '/img/granos.webp';
     await img.decode();
-    if (html.classList.contains('entrar') || performance.now() > TOO_LATE) return finish();
     const sheet = await createImageBitmap(img);
 
     const p: Params = { W: innerWidth, H: innerHeight, dpr: Math.min(devicePixelRatio, 2) };
-    canvas.width = p.W * p.dpr;
-    canvas.height = p.H * p.dpr;
-    canvas.dataset.beanRain = '';
-    canvas.setAttribute('aria-hidden', 'true');
-    canvas.className = 'pointer-events-none fixed inset-0 z-[60] size-full';
-    document.body.append(canvas);
+    const mount = () => {
+      canvas.remove();
+      canvas = document.createElement('canvas');
+      canvas.width = p.W * p.dpr;
+      canvas.height = p.H * p.dpr;
+      canvas.dataset.beanRain = '';
+      canvas.setAttribute('aria-hidden', 'true');
+      canvas.className = 'pointer-events-none fixed inset-0 z-[60] size-full';
+      document.body.append(canvas);
+    };
+    mount();
 
+    let falling = false;
     const on = (phase: string) => {
+      falling = true;
       // El contenido entra cuando ya pasó lo más tupido, contando desde el primer grano en pantalla
       if (phase === 'cae') return void setTimeout(enter, ENTER_AT);
       canvas.remove();
       finish();
     };
-    if ('transferControlToOffscreen' in canvas) {
+    // El worker solo en Chrome, Edge y similares; Safari y Firefox dibujan en la página, más confiable
+    if ('userAgentData' in navigator && 'transferControlToOffscreen' in canvas) {
       const code = `onmessage=({data:[c,s,p]})=>(${draw})(c,s,p,(f)=>postMessage(f))`;
       const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
       const worker = new Worker(url);
@@ -123,9 +117,17 @@ export async function startRain() {
         on(e.data);
         if (e.data === 'fin') worker.terminate();
       };
-      worker.onerror = () => on('fin');
+      // Si el worker no arranca, se dibuja en la página: la lluvia sale siempre
+      const plan = () => {
+        if (falling) return;
+        worker.terminate();
+        mount();
+        draw(canvas, sheet, p, on);
+      };
+      worker.onerror = plan;
+      setTimeout(plan, 1500);
       const off = canvas.transferControlToOffscreen();
-      worker.postMessage([off, sheet, p], [off, sheet]);
+      worker.postMessage([off, sheet, p], [off]);
     } else {
       draw(canvas, sheet, p, on);
     }
