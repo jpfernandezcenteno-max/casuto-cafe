@@ -6,9 +6,9 @@ export const SITE = {
   // Formato internacional sin "+" ni espacios (Perú = 51)
   whatsapp: '51900000000',
   currency: 'S/',
-  address: 'City Center, Av. Villa Hermosa 7, Cerro Colorado, Arequipa',
+  address: 'Av. Villa Hermosa 7, Cerro Colorado, Arequipa (fuera de City Center, frente a la Clínica San Pablo)',
   addressShort: 'Av. Villa Hermosa 7, Cerro Colorado',
-  addressNote: 'Dentro de City Center, Arequipa.',
+  addressNote: 'Fuera de City Center, frente a la Clínica San Pablo.',
   maps: 'https://maps.app.goo.gl/YcN7bptcQF91NuhN7', // Casuto Café | Arequipa
   coords: { lat: -16.3871432, lng: -71.5565402 },
   timezone: 'America/Lima',
