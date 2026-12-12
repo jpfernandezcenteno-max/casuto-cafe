@@ -19,6 +19,8 @@ export const ICONS = {
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
   chevron: '<path d="m6 9 6 6 6-6"/>',
   temp: '<path d="M14 14.5V5a2 2 0 1 0-4 0v9.5a4 4 0 1 0 4 0z"/><path d="M12 9v8"/>',
+  flame: '<path d="M12 3c.5 3.5 5.5 5.5 5.5 11a5.5 5.5 0 0 1-11 0c0-2 1-3.5 2-4.5.3 1.5 1 2 1.8 2.3C10 8.5 10.5 5.5 12 3z"/>',
+  snow: '<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/><path d="m9.5 4.5 2.5 2 2.5-2M9.5 19.5l2.5-2 2.5 2"/>',
   milk: '<path d="M8 3h8v3l2.5 4v11h-13V10L8 6V3z"/><path d="M5.5 10h13M8 6h8"/>',
   sugar: '<path d="m12 3.5 7.5 4v9L12 20.5l-7.5-4v-9l7.5-4z"/><path d="m4.5 7.5 7.5 4 7.5-4M12 11.5v9"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',

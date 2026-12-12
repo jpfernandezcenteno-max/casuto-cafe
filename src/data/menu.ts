@@ -5,7 +5,7 @@
 import type { IconName } from '../scripts/icons';
 
 // note: texto para el pedido si la etiqueta sola no se entiende ("Normal" → "Leche normal")
-export type Choice = { id: string; label: string; note?: string; delta?: number; img?: string };
+export type Choice = { id: string; label: string; note?: string; icon?: IconName; delta?: number; img?: string };
 export type OptionGroup = { id: string; label: string; icon?: IconName; choices: Choice[] };
 export type Product = {
   id: string;
@@ -28,8 +28,8 @@ const temp = (coldImg?: string): OptionGroup => ({
   label: 'Temperatura',
   icon: 'temp',
   choices: [
-    { id: 'caliente', label: 'Caliente' },
-    { id: 'frio', label: 'Helado', img: coldImg },
+    { id: 'caliente', label: 'Caliente', icon: 'flame' },
+    { id: 'frio', label: 'Helado', icon: 'snow', img: coldImg },
   ],
 });
 /** Tipo de leche. Para cobrar la deslactosada, agrega delta: 1 (o el monto que sea) */
