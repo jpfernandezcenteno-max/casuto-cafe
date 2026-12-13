@@ -49,7 +49,7 @@
   animation: intro 1.9s cubic-bezier(0.33, 0, 0.2, 1) var(--d, 0s) backwards;
 }
 @keyframes intro {
-  from { translate: 0 var(--y, 14px); opacity: 0; }
+  from { translate: 0 var(--y, 48px); opacity: 0; }
 }
 
 /* Títulos / big statements */

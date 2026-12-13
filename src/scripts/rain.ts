@@ -20,19 +20,25 @@ function draw(canvas: HTMLCanvasElement | OffscreenCanvas, sheet: CanvasImageSou
   const n = Math.round(Math.min(730, Math.max(390, W * 0.5)));
   const G = H * 1.5; // la caída dura lo mismo en celular y en computadora
   const unit = Math.min(17, Math.max(12, W / 75));
+  // El final de la lluvia no es una línea: cada zona del ancho termina a su tiempo
+  const p1 = rand(0, 6.3);
+  const p2 = rand(0, 6.3);
+  const endAt = (x: number) => 1.6 + 0.4 * Math.sin((x / W) * 8.2 + p1) + 0.25 * Math.sin((x / W) * 19.5 + p2);
   const beans = Array.from({ length: n }, (_, i) => {
+    // Repartidos a lo ancho para que no queden huecos ni montones
+    const x = ((i * 0.618) % 1) * W + rand(-20, 20);
     const near = Math.random() ** 1.7; // pocos grandes adelante, muchos pequeños atrás
     const r = unit * (0.7 + near * 1.15);
     return {
       r,
       near,
-      // Repartidos a lo ancho para que no queden huecos ni montones
-      x: ((i * 0.618) % 1) * W + rand(-20, 20),
+      x,
       y: -r * 2,
       vx: rand(-0.03, 0.03) * W,
       vy: H * (0.12 + near * 0.35),
       // De menos a más: cada vez salen más granos hasta el final
-      wait: Math.random() ** 0.45 * 1.6,
+      // y unos pocos rezagados que caen después
+      wait: Math.random() ** 0.45 * endAt(x) + (Math.random() < 0.07 ? rand(0.2, 0.9) : 0),
       row: i % ROWS,
       turn: rand(0, COLS),
       spin: rand(9, 26) * (Math.random() < 0.5 ? -1 : 1), // cuadros por segundo
