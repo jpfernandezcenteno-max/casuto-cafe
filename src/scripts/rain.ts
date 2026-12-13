@@ -1,10 +1,10 @@
-// Lluvia de granos de bienvenida. Orden: caen los granos sobre el fondo solo y recién después
-// entra el contenido (clase `entrar` en <html>, ver "Entrada" en global.css).
+// Lluvia de granos de bienvenida: empieza con pocos granos y se va llenando; mientras caen,
+// el contenido va apareciendo (clase `entrar` en <html>, ver "Entrada" en global.css).
 // Se dibuja en un worker: aunque la página esté ocupada arrancando, la caída no se traba.
 // No depende de ninguna librería para poder empezar apenas se abre la carta.
 
 /** Cuándo empieza a entrar el contenido, en ms desde el primer grano */
-const ENTER_AT = 1100;
+const ENTER_AT = 350;
 
 type Params = { W: number; H: number; dpr: number };
 
@@ -31,8 +31,8 @@ function draw(canvas: HTMLCanvasElement | OffscreenCanvas, sheet: CanvasImageSou
       y: -r * 2,
       vx: rand(-0.03, 0.03) * W,
       vy: H * (0.12 + near * 0.35),
-      // Empieza con unos pocos, se vuelve tupida y se apaga
-      wait: ((Math.random() + Math.random() + Math.random()) / 3) * 1.1 - 0.25,
+      // De menos a más: cada vez salen más granos hasta el final
+      wait: Math.random() ** 0.45 * 1.6,
       row: i % ROWS,
       turn: rand(0, COLS),
       spin: rand(9, 26) * (Math.random() < 0.5 ? -1 : 1), // cuadros por segundo
