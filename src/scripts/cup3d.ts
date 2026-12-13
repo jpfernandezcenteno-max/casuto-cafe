@@ -189,7 +189,7 @@ export async function initCup(reduced: boolean) {
     const m = new Mesh(beanGeo, beanMat);
     m.rotation.set(rand(0, TAU), rand(0, TAU), rand(0, TAU));
     root.add(m);
-    return { m, fx, y, z, k: k * 0.17, ph: i * 1.7, spd: rand(0.25, 0.5) * (i % 2 ? 1 : -1), pop: reduced ? 1 : 0 };
+    return { m, fx, y, z, k: k * 0.17, ph: i * 1.7, spd: rand(0.25, 0.5) * (i % 2 ? 1 : -1) };
   });
 
   await breathe();
@@ -391,12 +391,9 @@ export async function initCup(reduced: boolean) {
     for (const bn of beans) {
       const halfW = halfH * (camera.position.z - bn.z) * camera.aspect;
       bn.m.position.set(bn.fx * halfW + s.look * bn.z * 0.06, bn.y + w * Math.sin(s.t * 0.9 + bn.ph) * 0.09, bn.z);
-      // Al aparecer salen desde detrás del vaso hasta su lugar
-      const out = Math.min(1, bn.pop);
-      bn.m.position.set(bn.m.position.x * out, bn.m.position.y * (0.4 + 0.6 * out), bn.m.position.z * out - (1 - out) * 1.2);
       bn.m.rotation.x += bn.spd * dt * w;
       bn.m.rotation.y += bn.spd * 0.6 * dt * w;
-      bn.m.scale.setScalar(bn.k * bn.pop);
+      bn.m.scale.setScalar(bn.k);
     }
     renderer.render(scene, camera);
   };
@@ -420,7 +417,5 @@ export async function initCup(reduced: boolean) {
   if (poster) gsap.to(poster, { autoAlpha: 0, duration: fade, delay: fade, ease: 'none' });
   if (!reduced) {
     gsap.to(s, { live: 1, duration: 1.2, delay: fade, ease: 'power1.inOut' });
-    // Los granos que flotan alrededor recién cuando el vaso ya está a la vista
-    gsap.to(beans, { pop: 1, duration: 1.3, ease: 'back.out(1.4)', stagger: 0.12, delay: 0.7 });
   }
 }
