@@ -10,9 +10,10 @@ import Icon from './Icon.astro';
 >
   <nav class="mx-auto grid h-16 max-w-7xl md:h-20 grid-cols-3 items-center px-5 md:px-8">
     <div class="label flex gap-6 text-[13px] whitespace-nowrap max-lg:md:gap-5 lg:gap-9 lg:text-sm">
+      <!-- En el mismo orden que las secciones de la página -->
+      <a href="#local" class="hidden opacity-70 transition-opacity hover:opacity-100 sm:inline">Local</a>
       <a href="#carta" class="opacity-70 transition-opacity hover:opacity-100">Carta</a>
       <a href="#como-pedir" class="hidden opacity-70 transition-opacity hover:opacity-100 sm:inline">Cómo pedir</a>
-      <a href="#local" class="hidden opacity-70 transition-opacity hover:opacity-100 sm:inline">Local</a>
     </div>
     <a href="#top" class="justify-self-center text-azul transition-colors hover:text-azul-deep" aria-label={`${SITE.name} · inicio`}>
       <Wordmark class="h-7 w-auto md:h-10" />
