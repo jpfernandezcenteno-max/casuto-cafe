@@ -91,6 +91,13 @@ export async function initCup(reduced: boolean) {
     return; // sin WebGL se queda la imagen
   }
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  // Revisar errores de shader obliga a esperar a la GPU: en producción se omite
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
+  // Tamaño definitivo antes de cualquier trabajo en la GPU: cambiarlo después también la hace esperar
+  {
+    const { width, height } = host.getBoundingClientRect();
+    if (width && height) renderer.setSize(width, height, false);
+  }
   renderer.toneMapping = NeutralToneMapping;
   renderer.toneMappingExposure = 1;
   const canvas = renderer.domElement;
@@ -187,9 +194,10 @@ export async function initCup(reduced: boolean) {
     ] as const
   ).map(([fx, y, z, k], i) => {
     const m = new Mesh(beanGeo, beanMat);
-    m.rotation.set(rand(0, TAU), rand(0, TAU), rand(0, TAU));
+    // Pose fija (no al azar): tiene que coincidir con las imágenes de los granos del hero
+    m.rotation.set(((i * 2.4 + 0.7) % 1) * TAU, ((i * 1.3 + 0.2) % 1) * TAU, ((i * 3.7 + 0.5) % 1) * TAU);
     root.add(m);
-    return { m, fx, y, z, k: k * 0.17, ph: i * 1.7, spd: rand(0.25, 0.5) * (i % 2 ? 1 : -1) };
+    return { m, fx, y, z, k: k * 0.17, ph: i * 1.7, spd: (0.25 + ((i * 0.37) % 1) * 0.25) * (i % 2 ? 1 : -1) };
   });
 
   await breathe();
@@ -230,6 +238,7 @@ export async function initCup(reduced: boolean) {
     dragging: false,
     lastX: 0,
     t: 0,
+    bt: 0, // reloj propio de los granos: sigue el mismo vaivén que traían las imágenes
   };
 
   const hero = document.querySelector<HTMLElement>('[data-hero]') ?? host;
@@ -388,11 +397,12 @@ export async function initCup(reduced: boolean) {
 
     // Granos: flotan a su ritmo, giran lento y siguen un poco al cursor
     const halfH = Math.tan((camera.fov * Math.PI) / 360);
+    if (!reduced) s.bt += dt;
     for (const bn of beans) {
       const halfW = halfH * (camera.position.z - bn.z) * camera.aspect;
-      bn.m.position.set(bn.fx * halfW + s.look * bn.z * 0.06, bn.y + w * Math.sin(s.t * 0.9 + bn.ph) * 0.09, bn.z);
-      bn.m.rotation.x += bn.spd * dt * w;
-      bn.m.rotation.y += bn.spd * 0.6 * dt * w;
+      bn.m.position.set(bn.fx * halfW + s.look * bn.z * 0.06 * s.live, bn.y + Math.sin(s.bt * 0.9 + bn.ph) * 0.09, bn.z);
+      bn.m.rotation.x += bn.spd * dt * s.live;
+      bn.m.rotation.y += bn.spd * 0.6 * dt * s.live;
       bn.m.scale.setScalar(bn.k);
     }
     renderer.render(scene, camera);
@@ -410,12 +420,33 @@ export async function initCup(reduced: boolean) {
   }).observe(host);
 
   /* ---------- Relevo: el 3D aparece encima de la imagen en la misma pose y recién ahí cobra vida ---------- */
-  await Promise.all(poster?.getAnimations().map((a) => a.finished.catch(() => {})) ?? []);
+  // Los granos del hero son imágenes que ya flotan; se espera a que terminen de brotar
+  const grains = [...host.querySelectorAll<HTMLElement>('[data-grano]')];
+  const entering = [poster, ...grains].flatMap((el) => el?.getAnimations() ?? []).filter((a) => a instanceof CSSAnimation && a.animationName !== 'grano-flota');
+  await Promise.all(entering.map((a) => a.finished.catch(() => {})));
+  // Mismo punto del vaivén que las imágenes: todas arrancan juntas (el desfase va en su delay)
+  const float = grains[0]?.getAnimations().find((a) => a instanceof CSSAnimation && a.animationName === 'grano-flota');
+  if (float?.currentTime != null) s.bt = Number(float.currentTime) / 1000;
   tick(0, 0); // ya dibujado antes de mostrarse: sin parpadeo
   const fade = reduced ? 0 : 0.25;
   gsap.to(canvas, { opacity: 1, duration: fade, ease: 'none' });
-  if (poster) gsap.to(poster, { autoAlpha: 0, duration: fade, delay: fade, ease: 'none' });
-  if (!reduced) {
-    gsap.to(s, { live: 1, duration: 1.2, delay: fade, ease: 'power1.inOut' });
+  gsap.to([poster, ...grains], { autoAlpha: 0, duration: fade, delay: fade, ease: 'none' });
+  if (!reduced) gsap.to(s, { live: 1, duration: 1.2, delay: fade, ease: 'power1.inOut' });
+
+  // Con ?granos captura cada grano por separado para regenerar public/img/granos-vaso.webp y los
+  // <span data-grano> de Hero.astro (si cambian los granos 3D, hay que regenerarlos)
+  if (location.search.includes('granos')) {
+    const others = [...root.children, ...scene.children].filter((o) => !beans.some((b) => b.m === o) && o !== root && o.type !== 'DirectionalLight');
+    others.forEach((o) => (o.visible = false));
+    s.bt = 0;
+    const out = [];
+    for (const [i, bn] of beans.entries()) {
+      beans.forEach((b, j) => (b.m.visible = i === j));
+      tick(0, 0);
+      const p0 = bn.m.position.clone().project(camera);
+      const p1 = bn.m.position.clone().setY(bn.m.position.y + 0.09).project(camera);
+      out.push({ img: canvas.toDataURL('image/png'), z: bn.z, ph: bn.ph, amp: (p1.y - p0.y) / 2 });
+    }
+    (window as any).__granos = out;
   }
 }

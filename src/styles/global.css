@@ -52,6 +52,28 @@
   from { translate: 0 var(--y, 48px); opacity: 0; }
 }
 
+/* Granos alrededor del vaso (Hero.astro): brotan apenas el vaso termina de entrar y ya flotan.
+   El vaivén es el mismo de los granos 3D (seno de 0.9 rad/s), así el relevo no se nota. */
+.grano {
+  position: absolute;
+  background: url(/img/granos-vaso.webp) no-repeat;
+}
+.lluvia:not(.entrar) .grano {
+  opacity: 0;
+}
+.lluvia.entrar .grano {
+  animation:
+    grano-pop 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) var(--d) backwards,
+    grano-flota 3.4907s cubic-bezier(0.37, 0, 0.63, 1) var(--f) infinite alternate;
+}
+@keyframes grano-pop {
+  from { scale: 0; }
+}
+@keyframes grano-flota {
+  from { translate: 0 var(--lo); }
+  to { translate: 0 var(--hi); }
+}
+
 /* Títulos / big statements */
 @utility display {
   font-family: var(--font-display);
