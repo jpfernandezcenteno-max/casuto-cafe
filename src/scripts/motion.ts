@@ -111,19 +111,19 @@ function reveals() {
     up: { y: 28, autoAlpha: 0, filter: 'blur(6px)' },
     fade: { autoAlpha: 0 },
     line: { scaleX: 0 },
-    band: { clipPath: 'inset(50% 0% 50% 0%)' },
+    band: {}, // la franja azul está siempre entera (sin hueco junto a la sección del local); solo entra su texto
     spin: { rotate: -90, scale: 0.6, autoAlpha: 0 },
   };
   const to: Record<string, gsap.TweenVars> = {
     up: { y: 0, autoAlpha: 1, filter: 'blur(0px)', duration: 1, clearProps: 'filter,transform' },
     fade: { autoAlpha: 1, duration: 1.2, ease: 'power2.out' },
     line: { scaleX: 1, duration: 1.4, ease: 'expo.inOut' },
-    band: { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.2, ease: 'expo.inOut', clearProps: 'clipPath' },
+    band: { duration: 0 },
     spin: { rotate: 0, scale: 1, autoAlpha: 1, duration: 1.4, ease: 'back.out(1.6)' },
   };
   const els = gsap.utils.toArray<HTMLElement>('[data-reveal]');
   els.forEach((el) => gsap.set(el, from[el.dataset.reveal || 'up']));
-  // En la franja el texto espera a que el azul termine de abrirse: así el borde no corta las letras
+  // Texto de la franja: sube y aparece al entrar en pantalla
   const bandText = (el: HTMLElement) => (el.dataset.reveal === 'band' ? el.firstElementChild : null);
   els.forEach((el) => bandText(el) && gsap.set(bandText(el), { autoAlpha: 0, y: 24 }));
   ScrollTrigger.batch(els, {
@@ -133,7 +133,7 @@ function reveals() {
       (batch as HTMLElement[]).forEach((el, i) => {
         gsap.to(el, { ease: 'expo.out', delay: i * 0.08, ...to[el.dataset.reveal || 'up'] });
         const text = bandText(el);
-        if (text) gsap.to(text, { autoAlpha: 1, y: 0, duration: 0.9, ease: 'power3.out', delay: i * 0.08 + 1.05 });
+        if (text) gsap.to(text, { autoAlpha: 1, y: 0, duration: 1, ease: 'power3.out', delay: i * 0.08 });
       }),
   });
 
