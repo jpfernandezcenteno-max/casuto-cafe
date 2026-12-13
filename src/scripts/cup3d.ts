@@ -93,15 +93,24 @@ export async function initCup(reduced: boolean) {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   // Revisar errores de shader obliga a esperar a la GPU: en producción se omite
   renderer.debug.checkShaderErrors = import.meta.env.DEV;
+  // El lienzo sube por encima del vaso (lo que haya hasta el borde del hero, con tope) para que
+  // la gota caiga desde arriba; la cámara se desplaza para que el vaso quede igual que en la imagen
+  const hero = document.querySelector<HTMLElement>('[data-hero]') ?? host;
+  const frame = () => {
+    const r = host.getBoundingClientRect();
+    const extra = Math.round(Math.max(0, Math.min(r.top - hero.getBoundingClientRect().top, r.height * 0.35)));
+    return { width: r.width, height: r.height, extra };
+  };
   // Tamaño definitivo antes de cualquier trabajo en la GPU: cambiarlo después también la hace esperar
   {
-    const { width, height } = host.getBoundingClientRect();
-    if (width && height) renderer.setSize(width, height, false);
+    const { width, height, extra } = frame();
+    if (width && height) renderer.setSize(width, height + extra, false);
   }
   renderer.toneMapping = NeutralToneMapping;
   renderer.toneMappingExposure = 1;
   const canvas = renderer.domElement;
-  canvas.className = 'absolute inset-0 size-full cursor-grab touch-pan-y active:cursor-grabbing';
+  canvas.className = 'pointer-events-none absolute inset-x-0 bottom-0 w-full';
+  host.classList.add('cursor-grab', 'touch-pan-y', 'active:cursor-grabbing');
   canvas.setAttribute('aria-label', 'Vaso de café Casuto. Arrástralo para girarlo.');
   canvas.setAttribute('role', 'img');
   canvas.style.opacity = '0';
@@ -173,7 +182,7 @@ export async function initCup(reduced: boolean) {
   const UP = new Vector3(0, 1, 0);
   const tmp = new Vector3();
   // Gotas que caen de vez en cuando y abren anillos en la superficie
-  const drop = new Mesh(new SphereGeometry(1, 20, 14), new MeshPhysicalMaterial({ color: 0x4a2412, roughness: 0.08, ior: 1.36 }));
+  const drop = new Mesh(new SphereGeometry(1, 20, 14), new MeshPhysicalMaterial({ color: 0x4a2412, roughness: 0.08, ior: 1.36, transparent: true }));
   drop.visible = false;
   root.add(drop);
   const fall = { wait: 1.2, vy: 0, size: 0, bounced: false };
@@ -214,11 +223,12 @@ export async function initCup(reduced: boolean) {
 
   /* ---------- Tamaño ---------- */
   const resize = () => {
-    const { width, height } = host.getBoundingClientRect();
+    const { width, height, extra } = frame();
     if (!width || !height) return;
-    renderer.setSize(width, height, false);
+    renderer.setSize(width, height + extra, false);
+    canvas.style.height = `${height + extra}px`;
     camera.aspect = width / height;
-    camera.updateProjectionMatrix();
+    camera.setViewOffset(width, height, 0, -extra, width, height + extra);
   };
   new ResizeObserver(resize).observe(host);
   resize();
@@ -241,7 +251,6 @@ export async function initCup(reduced: boolean) {
     bt: 0, // reloj propio de los granos: sigue el mismo vaivén que traían las imágenes
   };
 
-  const hero = document.querySelector<HTMLElement>('[data-hero]') ?? host;
   hero.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return;
     const nx = (e.clientX / innerWidth) * 2 - 1;
@@ -252,13 +261,13 @@ export async function initCup(reduced: boolean) {
   });
   hero.addEventListener('pointerleave', () => (s.tz = s.tx = s.look = 0));
 
-  canvas.addEventListener('pointerdown', (e) => {
+  host.addEventListener('pointerdown', (e) => {
     s.dragging = true;
     s.lastX = e.clientX;
     s.vel = 0;
-    canvas.setPointerCapture(e.pointerId);
+    host.setPointerCapture(e.pointerId);
   });
-  canvas.addEventListener('pointermove', (e) => {
+  host.addEventListener('pointermove', (e) => {
     if (!s.dragging) return;
     const d = (e.clientX - s.lastX) * 0.01;
     s.lastX = e.clientX;
@@ -279,10 +288,10 @@ export async function initCup(reduced: boolean) {
     const uv = ray.intersectObject(coffee)[0]?.uv;
     if (uv) ripples.poke(uv.x * 2 - 1, uv.y * 2 - 1, e.type === 'pointerdown' ? 0.05 : 0.014, 0.14);
   };
-  canvas.addEventListener('pointermove', stir);
-  canvas.addEventListener('pointerdown', stir);
-  canvas.addEventListener('pointerup', release);
-  canvas.addEventListener('pointercancel', release);
+  host.addEventListener('pointermove', stir);
+  host.addEventListener('pointerdown', stir);
+  host.addEventListener('pointerup', release);
+  host.addEventListener('pointercancel', release);
 
   ScrollTrigger.create({
     trigger: hero,
@@ -301,10 +310,18 @@ export async function initCup(reduced: boolean) {
       fall.bounced = false;
       const a = rand(0, TAU);
       const d = Math.sqrt(Math.random()) * 0.5;
-      drop.position.set(coffee.position.x + Math.cos(a) * d, 3.4, Math.sin(a) * d);
+      // Nace justo por encima del borde superior del cuadro: se la ve caer desde arriba
+      const x = coffee.position.x + Math.cos(a) * d;
+      const z = Math.sin(a) * d;
+      let y = 3.4;
+      while (y < 14 && root.localToWorld(tmp.set(x, y, z)).project(camera).y < 1.06) y += 0.2;
+      drop.position.set(x, y, z);
     }
-    fall.vy -= 9 * dt;
+    fall.vy = Math.max(-7, fall.vy - 9 * dt); // con tope: desde tan alto llegaría demasiado rápida
     drop.position.y += fall.vy * dt;
+    // Aparece suave al cruzar el borde de arriba, sin corte
+    const ndc = root.localToWorld(tmp.copy(drop.position)).project(camera).y;
+    (drop.material as MeshPhysicalMaterial).opacity = Math.min(1, Math.max(0, (1.02 - ndc) / 0.12));
     const stretch = 1 + Math.min(0.7, Math.abs(fall.vy) * 0.12);
     drop.scale.set(fall.size / Math.sqrt(stretch), fall.size * stretch, fall.size / Math.sqrt(stretch));
     if (fall.vy > 0) return;
