@@ -123,13 +123,18 @@ function reveals() {
   };
   const els = gsap.utils.toArray<HTMLElement>('[data-reveal]');
   els.forEach((el) => gsap.set(el, from[el.dataset.reveal || 'up']));
+  // En la franja el texto espera a que el azul termine de abrirse: así el borde no corta las letras
+  const bandText = (el: HTMLElement) => (el.dataset.reveal === 'band' ? el.firstElementChild : null);
+  els.forEach((el) => bandText(el) && gsap.set(bandText(el), { autoAlpha: 0, y: 24 }));
   ScrollTrigger.batch(els, {
     start: 'top 92%',
     once: true,
     onEnter: (batch) =>
-      (batch as HTMLElement[]).forEach((el, i) =>
-        gsap.to(el, { ease: 'expo.out', delay: i * 0.08, ...to[el.dataset.reveal || 'up'] }),
-      ),
+      (batch as HTMLElement[]).forEach((el, i) => {
+        gsap.to(el, { ease: 'expo.out', delay: i * 0.08, ...to[el.dataset.reveal || 'up'] });
+        const text = bandText(el);
+        if (text) gsap.to(text, { autoAlpha: 1, y: 0, duration: 0.9, ease: 'power3.out', delay: i * 0.08 + 1.05 });
+      }),
   });
 
   gsap.from('[data-footer-word]', {
