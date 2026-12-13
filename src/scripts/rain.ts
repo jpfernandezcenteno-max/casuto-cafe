@@ -4,7 +4,7 @@
 // No depende de ninguna librería para poder empezar apenas se abre la carta.
 
 /** Cuándo empieza a entrar el contenido, en ms desde el primer grano */
-const ENTER_AT = 1800;
+const ENTER_AT = 1100;
 
 type Params = { W: number; H: number; dpr: number };
 
@@ -17,7 +17,7 @@ function draw(canvas: HTMLCanvasElement | OffscreenCanvas, sheet: CanvasImageSou
   const g = canvas.getContext('2d') as CanvasRenderingContext2D;
   g.scale(dpr, dpr);
 
-  const n = Math.round(Math.min(520, Math.max(280, W * 0.36)));
+  const n = Math.round(Math.min(730, Math.max(390, W * 0.5)));
   const G = H * 1.5; // la caída dura lo mismo en celular y en computadora
   const unit = Math.min(17, Math.max(12, W / 75));
   const beans = Array.from({ length: n }, (_, i) => {
@@ -32,7 +32,7 @@ function draw(canvas: HTMLCanvasElement | OffscreenCanvas, sheet: CanvasImageSou
       vx: rand(-0.03, 0.03) * W,
       vy: H * (0.12 + near * 0.35),
       // Empieza con unos pocos, se vuelve tupida y se apaga
-      wait: ((Math.random() + Math.random() + Math.random()) / 3) * 2.4 - 0.45,
+      wait: ((Math.random() + Math.random() + Math.random()) / 3) * 1.1 - 0.25,
       row: i % ROWS,
       turn: rand(0, COLS),
       spin: rand(9, 26) * (Math.random() < 0.5 ? -1 : 1), // cuadros por segundo
