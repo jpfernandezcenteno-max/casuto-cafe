@@ -1,4 +1,5 @@
 // Carta Casuto — fuente: Menu_Casuto_A4_V2.pdf
+// Es la carta inicial: con la base de datos conectada se edita desde /admin (ver src/lib/menu-store.ts)
 // Fotos: las que faltan muestran el monograma. Para usar fotos propias, ponlas en /public/img
 // (ideal PNG/WebP recortado, fondo transparente) y usa img: '/img/archivo.webp'.
 
@@ -16,14 +17,15 @@ export type Product = {
   size?: string; // p. ej. "12 oz"
   tag?: string; // destacado
   groups?: OptionGroup[];
+  soldOut?: boolean; // agotado: se ve en gris y no se puede agregar (se cambia desde el admin)
 };
 export type Category = { id: string; title: string; kicker: string; items: Product[] };
 
 const u = (id: string) => `https://images.unsplash.com/photo-${id}`;
-const FAV = '★ Favorito'; // "Los favoritos de casa"
+export const FAV = '★ Favorito'; // "Los favoritos de casa"
 
 /** Caliente / helado (con foto opcional para la versión helada) */
-const temp = (coldImg?: string): OptionGroup => ({
+export const temp = (coldImg?: string): OptionGroup => ({
   id: 'temp',
   label: 'Temperatura',
   icon: 'temp',
@@ -33,7 +35,7 @@ const temp = (coldImg?: string): OptionGroup => ({
   ],
 });
 /** Tipo de leche. Para cobrar la deslactosada, agrega delta: 1 (o el monto que sea) */
-const LECHE: OptionGroup = {
+export const LECHE: OptionGroup = {
   id: 'leche',
   label: 'Leche',
   icon: 'milk',
@@ -42,7 +44,7 @@ const LECHE: OptionGroup = {
     { id: 'deslactosada', label: 'Deslactosada', note: 'Leche deslactosada' },
   ],
 };
-const ENDULZANTE: OptionGroup = {
+export const ENDULZANTE: OptionGroup = {
   id: 'endulzante',
   label: 'Endulzante',
   icon: 'sugar',

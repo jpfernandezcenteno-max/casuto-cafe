@@ -26,6 +26,8 @@ export function initCart(reduced: boolean) {
   /** Productos cuya bolita todavía no llega al pedido: aún no se cuentan en pantalla */
   let flying: { price: number }[] = [];
   const isDesktop = () => matchMedia('(min-width: 768px)').matches;
+  // Un pedido guardado de otra visita no puede traer algo que hoy está agotado o ya no existe
+  cart.keepOnly(new Set($$('[data-product]:not([data-sold-out])').map((el) => el.dataset.product!)));
 
   /* ---------- Tarjetas de producto ---------- */
   /** Lee la selección actual de una tarjeta: precio = base + recargos de cada grupo */

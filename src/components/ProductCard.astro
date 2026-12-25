@@ -10,8 +10,11 @@ interface Props {
   index: number;
 }
 const { product: p, index } = Astro.props;
-// Fotos propias recortadas (PNG/WebP sin fondo) se muestran enteras, como en la referencia
-const cutout = !!p.img && !p.img.startsWith('https://images.unsplash.com');
+// Fotos recortadas propias del sitio (/img, PNG/WebP sin fondo) se muestran enteras, como en la referencia;
+// las de Unsplash y las subidas desde el admin, recortadas en cuadrado
+const cutout = !!p.img?.startsWith('/img/');
+// Agotado (desde el admin): se ve en gris, sin opciones, y no se puede agregar
+const out = !!p.soldOut;
 ---
 
 <!--
@@ -24,6 +27,7 @@ const cutout = !!p.img && !p.img.startsWith('https://images.unsplash.com');
   data-name={p.name}
   data-img={p.img ? imgSrc(p.img, 160) : ''}
   data-price={p.price}
+  data-sold-out={out ? '' : undefined}
   class="group grid grid-cols-[6.5rem_1fr] gap-x-4 border border-linea bg-niebla/25 p-3 transition-colors duration-500 hover:border-azul/40 sm:flex sm:flex-col sm:p-4"
 >
   <div class="label col-span-2 mb-2 flex items-start justify-between text-azul/50 sm:mb-0">
@@ -31,7 +35,7 @@ const cutout = !!p.img && !p.img.startsWith('https://images.unsplash.com');
     {p.size && <span>{p.size}</span>}
   </div>
 
-  <div data-card-media class:list={['relative w-full self-start overflow-hidden sm:mx-auto sm:my-5 sm:w-[78%]', !cutout && 'rounded-xl sm:rounded-2xl']}>
+  <div data-card-media class:list={['relative w-full self-start overflow-hidden sm:mx-auto sm:my-5 sm:w-[78%]', !cutout && 'rounded-xl sm:rounded-2xl', out && '[&>:first-child]:opacity-55 [&>:first-child]:grayscale']}>
     {
       p.img ? (
         <img
@@ -56,6 +60,13 @@ const cutout = !!p.img && !p.img.startsWith('https://images.unsplash.com');
       )
     }
     {
+      out && (
+        <span class="label absolute top-1.5 right-1.5 rounded-full bg-azul px-2 py-0.5 text-[9px] text-crema sm:top-2 sm:right-2 sm:px-2.5 sm:py-1 sm:text-[10px]">
+          Agotado
+        </span>
+      )
+    }
+    {
       p.tag && (
         <span class="label absolute top-1.5 left-1.5 rounded-full bg-durazno px-2 py-0.5 text-[9px] text-azul sm:top-2 sm:left-2 sm:px-2.5 sm:py-1 sm:text-[10px]">
           {p.tag}
@@ -69,12 +80,12 @@ const cutout = !!p.img && !p.img.startsWith('https://images.unsplash.com');
       <h3 class="font-display text-[17px] leading-tight font-bold tracking-tight sm:text-lg">{p.name}</h3>
       <span data-price-label class="label shrink-0 text-[13px] text-azul">{money(p.price)}</span>
     </div>
-    <p class="mt-1 line-clamp-2 text-[14px] leading-snug text-azul/60">{p.desc}</p>
+    <p class="mt-1 line-clamp-2 text-[14px] leading-snug text-azul/60">{out ? 'Agotado por hoy. Vuelve pronto.' : p.desc}</p>
   </div>
 
   <div data-card-actions class="col-span-2 sm:mt-auto">
     {
-      p.groups && (
+      p.groups && !out && (
         <div class="mt-3 space-y-1.5 text-sm font-medium sm:text-[13px] md:max-lg:text-[11.5px]">
           <p class="label text-[10px] text-azul/65" aria-hidden="true">Elige a tu gusto</p>
           {p.groups.map((g) =>
@@ -137,14 +148,22 @@ const cutout = !!p.img && !p.img.startsWith('https://images.unsplash.com');
       )
     }
 
-    <button
-      type="button"
-      data-add
-      class="label mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-full bg-azul text-crema transition-[background-color,transform] duration-300 hover:bg-azul-deep active:scale-[0.98]"
-      aria-label={`Agregar ${p.name} al pedido`}
-    >
-      <svg class="size-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v12M2 8h12" /></svg>
-      Agregar
-    </button>
+    {
+      out ? (
+        <button type="button" disabled class="label mt-3 flex h-10 w-full cursor-not-allowed items-center justify-center rounded-full border border-azul/20 text-azul/45">
+          Agotado
+        </button>
+      ) : (
+        <button
+          type="button"
+          data-add
+          class="label mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-full bg-azul text-crema transition-[background-color,transform] duration-300 hover:bg-azul-deep active:scale-[0.98]"
+          aria-label={`Agregar ${p.name} al pedido`}
+        >
+          <svg class="size-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2v12M2 8h12" /></svg>
+          Agregar
+        </button>
+      )
+    }
   </div>
 </article>

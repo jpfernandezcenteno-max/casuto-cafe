@@ -45,6 +45,12 @@ export const cart = {
     lines = lines.map((l) => (l.key === key ? { ...l, qty: l.qty + delta } : l)).filter((l) => l.qty > 0);
     commit();
   },
+  /** Quita lo que ya no se puede pedir (producto agotado o retirado de la carta) */
+  keepOnly(ids: Set<string>) {
+    const before = lines.length;
+    lines = lines.filter((l) => ids.has(l.id));
+    if (lines.length !== before) commit();
+  },
   clear() {
     lines = [];
     commit();

@@ -1,0 +1,64 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import Wordmark from '../../components/Wordmark.astro';
+import { authReady, isAdmin } from '../../lib/auth';
+
+export const prerender = false;
+if (isAdmin(Astro.cookies)) return Astro.redirect('/admin', 303);
+
+const error = Astro.url.searchParams.get('error');
+const messages: Record<string, string> = {
+  datos: 'Usuario o contraseña incorrectos.',
+  bloqueado: 'Demasiados intentos. Espera 10 minutos y vuelve a probar.',
+};
+const ready = authReady();
+---
+
+<AdminLayout title="Ingresar">
+  <main class="grid min-h-svh place-items-center px-5 py-10">
+    <div class="w-full max-w-sm">
+      <a href="/" class="mx-auto block w-fit text-azul" aria-label="Ir a la carta">
+        <Wordmark class="h-9 w-auto" />
+      </a>
+      <p class="label mt-3 text-center text-azul/55">Administración de la carta</p>
+
+      {
+        ready ? (
+          <form method="post" action="/api/admin/login" class="mt-8 space-y-4 rounded-3xl border border-linea bg-white p-6 shadow-sm">
+            <label class="block">
+              <span class="label text-[11px] text-azul/60">Usuario</span>
+              <input
+                name="user"
+                required
+                autocomplete="username"
+                autocapitalize="none"
+                class="mt-1.5 h-12 w-full rounded-xl border border-linea bg-crema/60 px-4 text-base outline-none focus:border-azul"
+              />
+            </label>
+            <label class="block">
+              <span class="label text-[11px] text-azul/60">Contraseña</span>
+              <input
+                name="password"
+                type="password"
+                required
+                autocomplete="current-password"
+                class="mt-1.5 h-12 w-full rounded-xl border border-linea bg-crema/60 px-4 text-base outline-none focus:border-azul"
+              />
+            </label>
+            {error && messages[error] && (
+              <p role="alert" class="rounded-xl bg-durazno/20 px-4 py-2.5 text-sm text-azul-deep">
+                {messages[error]}
+              </p>
+            )}
+            <button class="label h-12 w-full rounded-full bg-azul text-crema transition-colors hover:bg-azul-deep">Ingresar</button>
+          </form>
+        ) : (
+          <p class="mt-8 rounded-3xl border border-linea bg-white p-6 text-sm leading-relaxed text-azul/75">
+            El acceso aún no está configurado. Faltan las variables <code>ADMIN_USER</code>, <code>ADMIN_PASSWORD_HASH</code> y{' '}
+            <code>SESSION_SECRET</code> en el hosting (ver ADMIN.md).
+          </p>
+        )
+      }
+    </div>
+  </main>
+</AdminLayout>

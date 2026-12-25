@@ -8,6 +8,13 @@ import Menu from '../components/Menu.astro';
 import HowTo from '../components/HowTo.astro';
 import Footer from '../components/Footer.astro';
 import Cart from '../components/Cart.astro';
+import { getMenu } from '../lib/menu-store';
+
+// La carta se arma en el servidor con lo último del admin. La CDN guarda la página 10 s y
+// mientras la renueva sigue sirviendo la anterior: rápida como estática y al día en segundos.
+export const prerender = false;
+const menu = await getMenu();
+Astro.response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=10, stale-while-revalidate=600');
 ---
 
 <Layout>
@@ -17,7 +24,7 @@ import Cart from '../components/Cart.astro';
     <Hero />
     <Local />
     <Marquee />
-    <Menu />
+    <Menu menu={menu} />
     <HowTo />
   </main>
   <Footer />

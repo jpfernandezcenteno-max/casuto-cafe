@@ -1,6 +1,13 @@
 ---
-import { MENU } from '../data/menu';
+import type { Category } from '../data/menu';
 import ProductCard from './ProductCard.astro';
+
+interface Props {
+  menu: Category[];
+}
+const { menu } = Astro.props;
+// Categorías sin productos no se muestran
+const MENU = menu.filter((c) => c.items.length);
 ---
 
 <section id="carta" class="relative pt-24 pb-16 md:pt-36">
